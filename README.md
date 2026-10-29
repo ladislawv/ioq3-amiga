@@ -52,6 +52,13 @@ than MiniGL (timedemo `four`, 640x480, A1200 with a Pi 4: 80.4 against 61.3 fps)
   renderer's compiled shaders in `shaders/`, ReadMe, licences). With `dist`
   it also copies it into `release/`.
 
+**On ogles3.library** (OpenGL ES 3.1 for the PiStorm,
+[ogles3](https://github.com/ladislawv/ogles3), which runs GLES2 programs too):
+`OGLES3_SDK=/path/to/SDK bash build_ioq3_ogles3_wsl.sh` builds the same
+renderer against ogles3's SDK into `build_ogles3/` (the script says how; no
+source changes). ogles3's development compares the two libraries with these
+two builds (ogles3's `docs/GLES3_PLAN.md` §1, `tools/perf/q3cmp.sh`).
+
 **The built package is in [`release/`](release/)** (`Quake3-GLES2-296.lha`,
 with `SHA256SUMS`): the released build, refreshed only when a new build is
 released.

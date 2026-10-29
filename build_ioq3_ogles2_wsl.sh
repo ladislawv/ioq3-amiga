@@ -19,6 +19,8 @@
 #                      compatibility header, the GL headers, and the
 #                      generator of the GLES2 glue (gen_glue.py)
 # Objects go to build_ogles2/obj; nothing in code/ is written.
+# EXTRA_CFLAGS: more compiler flags for every file (build_ioq3_ogles3_wsl.sh
+# builds against ogles3.library's SDK with it).
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 TC=${TC:-$HOME/amiga-gcc-install}
@@ -47,7 +49,7 @@ mkdir -p "$OUT" "$CGOUT" "$QAOUT" "$UIOUT" "$ROUT/glsl"
 # as 0).
 CFLAGS="-std=c99 -O2 -finline-functions -mcpu=68020 -m68881 -mcrt=clib2 -fbbb=abcfhilmnprsz0 \
 -fno-strict-aliasing -fno-builtin-cos -fno-builtin-sin \
--DAMIGAOS -DNDEBUG -DBOTLIB -DUSE_LOCAL_HEADERS -DNO_VM_COMPILED"
+-DAMIGAOS -DNDEBUG -DBOTLIB -DUSE_LOCAL_HEADERS -DNO_VM_COMPILED ${EXTRA_CFLAGS:-}"
 EFLAGS="-DDLL"                                       # the engine and the game modules
 AINC="-I$ROOT/code/amiga-gl2/include -I$ROOT/code/amiga" # <mgl/gl.h>: the pointer calls only
 RFLAGS="-include $ROOT/code/amiga-gl2/include/ioq3_gl2_compat.h -I$ROOT/code/amiga-gl2/include \
