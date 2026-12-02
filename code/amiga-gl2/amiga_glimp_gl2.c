@@ -20,8 +20,10 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 ===========================================================================
 */
 /*
- * ioquake3's GLES2 renderer (renderergl2) for AmigaOS 3 on ogles2.library
- * directly (code/amiga-gl2): the GL window system part, in place of
+ * ioquake3's renderergl2 for AmigaOS 3 on ogles3.library (OpenGL ES 3.1,
+ * build_ioq3_ogles3_wsl.sh, which defines AMIGA_OGLES3) or ogles2.library
+ * (build_ioq3_ogles2_wsl.sh); ogles3 keeps ogles2's API names, so the code
+ * below uses those (code/amiga-gl2): the GL window system part, in place of
  * upstream's code/sdl/sdl_glimp.c. The context as ogles2's ports/ioq3/amiga_glimp.c (the gl4es build)
  * makes it (ogles2's own screen in a BGRA32/RGBA32 mode with r_fullscreen 1,
  * its own window with 0; depth 24, stencil 8); the GL functions are those
@@ -46,6 +48,13 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include <proto/graphics.h>
 #include <proto/cybergraphics.h>
 #include <libraries/ogles2.h>
+
+/* The library this build opens, for its messages. */
+#ifdef AMIGA_OGLES3
+#define OGLES_LIBRARY "ogles3.library"
+#else
+#define OGLES_LIBRARY "ogles2.library"
+#endif
 
 /* libogles2.a (<proto/ogles2.h> is not included: its GL wrappers would
  * clash with the desktop GL declarations qgl.h brings). */
@@ -222,7 +231,7 @@ static ULONG find_mode(int w, int h)
 }
 
 /* Compiling the renderer's shaders on the Amiga takes about 90 s the first
- * time a screen mode is used (later starts load them from OGLES2Cache: in
+ * time a screen mode is used (later starts load them from OGLES3Cache: (OGLES2Cache:) in
  * about 1.4 s), and nothing is drawn meanwhile. GLSL_InitGPUShader calls
  * this after each program (code/renderergl2/tr_glsl.c): once a program has
  * taken longer than a cache load could, a line and a progress bar are drawn
@@ -340,7 +349,7 @@ static qboolean GLimp_SetMode(int mode, qboolean fullscreen)
 			ri.Printf(PRINT_ALL, "...no BGRA32/RGBA32 screen mode of %dx%d\n", glConfig.vidWidth, glConfig.vidHeight);
 			return qfalse;
 		}
-		/* r_swapInterval 1 (latched, as upstream's): ogles2 flips two screen
+		/* r_swapInterval 1 (latched, as upstream's): the library flips two screen
 		 * buffers at the display's refresh, no tearing (plan 7.2). */
 		glcontext = aglCreateContextTags2(&err, OGLES2_CCT_MODEID, id, OGLES2_CCT_PISTORM_WIDTH, glConfig.vidWidth,
 		                                  OGLES2_CCT_PISTORM_HEIGHT, glConfig.vidHeight, OGLES2_CCT_DEPTH, 24,
@@ -361,7 +370,7 @@ static qboolean GLimp_SetMode(int mode, qboolean fullscreen)
 	aglMakeCurrent(glcontext);
 	aglSetParamsTags2(OGLES2_CCT_GET_WIDTH, (ULONG)&w, OGLES2_CCT_GET_HEIGHT, (ULONG)&h,
 	                  OGLES2_CCT_PISTORM_GET_WINDOW, (ULONG)&win, TAG_DONE);
-	ri.Printf(PRINT_ALL, "...ogles2 context %lux%lu\n", (unsigned long)w, (unsigned long)h);
+	ri.Printf(PRINT_ALL, "...OpenGL ES context %lux%lu\n", (unsigned long)w, (unsigned long)h);
 	windowmode = fullscreen ? qfalse : qtrue;
 
 	glConfig.colorBits = 32;
@@ -396,9 +405,9 @@ static void GLimp_CloseLibraries(void)
 void GLimp_Init(qboolean fixedFunction)
 {
 	shader_count = shader_shown = 0;
-	ri.Printf(PRINT_ALL, "===== quake3-68k, renderergl2 on ogles2.library =====\n");
+	ri.Printf(PRINT_ALL, "===== quake3-68k, renderergl2 on " OGLES_LIBRARY " =====\n");
 	if (fixedFunction)
-		ri.Error(ERR_FATAL, "GLimp_Init: this build has OpenGL ES 2.0 only (renderergl2)\n");
+		ri.Error(ERR_FATAL, "GLimp_Init: this build has OpenGL ES only (renderergl2)\n");
 
 	if (!IntuitionBase)
 		IntuitionBase = (struct IntuitionBase *)OpenLibrary("intuition.library", 39);
@@ -413,16 +422,16 @@ void GLimp_Init(qboolean fixedFunction)
 		void *lib = NULL;
 		os4OpenLib(&lib);
 		if (!lib)
-			ri.Error(ERR_FATAL, "GLimp_Init: ogles2.library (1.1 or newer) did not open\n");
+			ri.Error(ERR_FATAL, "GLimp_Init: " OGLES_LIBRARY " (1.1 or newer) did not open\n");
 		lib_open = qtrue;
 		frames = 0;
 	}
 
 	if (!GLimp_SetMode(r_mode->integer, r_fullscreen->integer) &&
 	    (r_mode->integer == 3 || !GLimp_SetMode(3, r_fullscreen->integer)))
-		ri.Error(ERR_FATAL, "GLimp_Init: no OpenGL ES context (ogles2.library)\n");
+		ri.Error(ERR_FATAL, "GLimp_Init: no OpenGL ES context (" OGLES_LIBRARY ")\n");
 	if (!GLimp_GetProcAddresses())
-		ri.Error(ERR_FATAL, "GLimp_Init: ogles2.library lacks a GLES 2.0 function\n");
+		ri.Error(ERR_FATAL, "GLimp_Init: " OGLES_LIBRARY " lacks an OpenGL ES function\n");
 
 	glConfig.driverType = GLDRV_ICD;
 	glConfig.hardwareType = GLHW_GENERIC;

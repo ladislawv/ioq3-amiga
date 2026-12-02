@@ -1,0 +1,20 @@
+.key MODE/K,VSYNC/S
+.def MODE 3
+.bra {
+.ket }
+; Quake III Arena with ioquake3's renderergl2 on ogles3.library, full screen.
+;   Execute Quake3-GLES3            640 x 480
+;   Execute Quake3-GLES3 MODE=-1    the size set in the video menu (r_customwidth/height)
+;   Execute Quake3-GLES3 VSYNC      no tearing, at most the display's rate
+; Without VSYNC the setting in the menu (System > Graphics) is kept.
+; Run it in the Quake III Arena directory (the one with baseq3/).
+FailAt 21
+If NOT EXISTS baseq3/pak0.pk3
+  Echo "Run this in the Quake III Arena directory (the one with baseq3/pak0.pk3)."
+  Quit 20
+EndIf
+If "{VSYNC}" EQ ""
+  quake3-gl2 +set r_fullscreen 1 +set r_mode {MODE}
+Else
+  quake3-gl2 +set r_fullscreen 1 +set r_mode {MODE} +set r_swapInterval 1
+EndIf

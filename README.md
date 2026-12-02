@@ -27,46 +27,108 @@ Changes in this version (build 296, October 2026):
 - Further fixes noted in the sources with their dates (renderer depth state,
   menu surfaces, polygon offset, bots at `-O0` for `be_ai_char.c`).
 
-## The OpenGL ES 2.0 build (ogles2)
+## The OpenGL ES build (ogles3)
 
 Besides the MiniGL build, this tree builds Quake III with **ioquake3's
-modern renderer, `renderergl2`**, on [ogles2.library](https://github.com/ladislawv/ogles2)
-(OpenGL ES 2.0 on the PiStorm's V3D): per-pixel shaders, and about 30% faster
-than MiniGL (timedemo `four`, 640x480, A1200 with a Pi 4: 80.4 against 61.3 fps).
+modern renderer, `renderergl2`**, on [ogles3.library](https://github.com/ladislawv/ogles3)
+(OpenGL ES 3.1 on the PiStorm's V3D): per-pixel shaders, and at 640x480 about
+47% faster than MiniGL (timedemo `four`, A1200 with a Pi 4: about 90 against
+61.3 fps); 72.2 fps at 1920x1080.
 
 - `code/renderergl2/`, `code/renderercommon/`, `code/qcommon/json.h`: upstream
-  ioquake3 at commit `83a7762`, with two changes in `renderergl2`: normal and
-  specular mapping off by default (Quake III's data has no such maps), and a
-  progress bar while shaders compile on the Amiga.
-- `code/amiga-gl2/`: the glimp (`amiga_glimp_gl2.c`: the ogles2 context, the
-  32-bit RTG screen modes, the mouse pointer), the adapter between the
+  ioquake3 at commit `83a7762`, with changes in `renderergl2`: normal and
+  specular mapping off by default (Quake III's data has no such maps), a
+  progress bar while shaders compile on the Amiga, and the speed-ups for the
+  V3D below ("Faster at 1920x1080").
+- `code/amiga-gl2/`: the glimp (`amiga_glimp_gl2.c`: the OpenGL ES context,
+  the 32-bit RTG screen modes, the mouse pointer), the adapter between the
   engine's and upstream's renderer interfaces (`ioq3_gl2_ref.c`), a
   compatibility header, the GL headers (types and constants only), the
-  generator of the GLES2 glue (`gen_glue.py`), and the package's ReadMe and
-  start script.
-- `build_ioq3_ogles2_wsl.sh`: builds `build_ogles2/quake3-gl2` and the three
-  game modules. Needs bebbo's amiga-gcc 6.5 with clib2 and the ogles2 SDK
-  (`OGLES2_SDK`, from ogles2's releases).
-- `package_ioq3_ogles2_wsl.sh`: makes the user package `Quake3-GLES2-<build>.lha`
-  (the game, `libs/ogles2.library`, the shader compiler `libs/v3dglslc`, the
+  generator of the glue over the library's dispatch table (`gen_glue.py`),
+  and the package's ReadMe (`ReadMe-GLES3.txt`) and start script
+  (`Quake3-GLES3`).
+- `build_ioq3_ogles3_wsl.sh`: builds `build_ogles3/quake3-gl2` and the three
+  game modules. Needs bebbo's amiga-gcc 6.5 with clib2 and the ogles3 SDK
+  (`OGLES3_SDK`, from ogles3's releases). ogles3 keeps ogles2's API names
+  (`OGLES2_` tags, `ogles2_dispatch.h`), which the code uses; the script maps
+  the rest with a small shim and runs `build_ioq3_ogles2_wsl.sh`.
+- `package_ioq3_ogles3_wsl.sh`: makes the user package `Quake3-GLES3-<build>.lha`
+  (the game, `libs/ogles3.library`, the shader compiler `libs/v3dglslc3`, the
   renderer's compiled shaders in `shaders/`, ReadMe, licences). With `dist`
   it also copies it into `release/`.
 
-**On ogles3.library** (OpenGL ES 3.1 for the PiStorm,
-[ogles3](https://github.com/ladislawv/ogles3), which runs GLES2 programs too):
-`OGLES3_SDK=/path/to/SDK bash build_ioq3_ogles3_wsl.sh` builds the same
-renderer against ogles3's SDK into `build_ogles3/` (the script says how; no
-source changes). ogles3's development compares the two libraries with these
-two builds (ogles3's `docs/GLES3_PLAN.md` §1, `tools/perf/q3cmp.sh`).
+The same sources still build on [ogles2.library](https://github.com/ladislawv/ogles2)
+(OpenGL ES 2.0), where this renderer started:
+`OGLES2_SDK=/path/to/SDK bash build_ioq3_ogles2_wsl.sh` into `build_ogles2/`.
+ogles3's development compares the two libraries with the two builds (ogles3's
+`docs/GLES3_PLAN.md` §1, `tools/perf/q3cmp.sh`).
 
-**The built package is in [`release/`](release/)** (`Quake3-GLES2-296.lha`,
-with `SHA256SUMS`): the released build, refreshed only when a new build is
-released.
+### Faster at 1920x1080 (December 2026)
 
-The renderer compiles 109 GLSL programs; their compiled form depends on the
-screen size. The package ships them for 640x480 and 1920x1080; other modes
-compile once at their first start (about 90 to 110 s) with the compiler in
-`libs/`.
+Timedemo `four` on an A1200 with a Pi 4, ogles3.library 1.1, the whole demo,
+sound off: **1920x1080 from 44.8 to 72.2 fps**, 640x480 from 88.3 to about 90
+(there the CPU is the limit; AHI sound costs about 11 fps at 1920x1080). Screenshots at frames 400 and 700 match the earlier
+build.
+
+| Change | 1920x1080 |
+|---|---|
+| Before | 44.8 fps |
+| Dynamic lights without `discard` (`r_dlightMulti`) | 45.8 |
+| Alpha test only in the stages that have one | 67.4 |
+| The last frame's colour not read back (`r_discardColor`) | 72.2 |
+
+- **Alpha test only where a stage has one.** The generic and lightall
+  shaders get a `USE_ALPHA_TEST` variant, and `tr_shade.c` uses it only for
+  a stage that alpha-tests. A shader that can `discard` turns the V3D's early
+  depth test off for its draws, so with the test in every program every
+  hidden pixel was shaded. The renderer now has 213 programs instead of 123
+  (the progress bar expects 213, `amiga_glimp_gl2.c`).
+- **`r_discardColor` (default 1).** A world view over the whole window
+  discards the colour before it draws (`GL_EXT_discard_framebuffer`,
+  `tr_backend.c`), so the GPU does not read the last frame's 8 MB back into
+  its tiles. ogles3's `es32` branch (commit `6c2206a`) does this itself after
+  every `aglSwapBuffers`, as phone drivers do (`EGL_BUFFER_DESTROYED`): there
+  the same build makes 71.8 fps with `r_discardColor 0` (67.3 with the
+  library told to keep the colour, `ENV:OGLES3/SwapPreserve 1`), and the cvar
+  only matters with older libraries.
+- **`r_dlightMulti` (default 1).** Dynamic light passes by a shader without
+  `discard`, up to 4 lights in a pass when they never reach the same pixel
+  (`tr_shade.c`, `glsl/dlight_*.glsl`). 0 draws the original pass.
+
+### Menus
+
+Settings that only the console reached, in the menus (`code/q3_ui`, so the
+MiniGL build has them too):
+
+- **Setup > System > Graphics: Vertical Sync** (`r_swapInterval`, applied
+  with Accept, which restarts the video; full screen only).
+- **Setup > Advanced** (a new page): Show FPS (`cg_drawFPS`), Show Timer
+  (`cg_drawTimer`), Lagometer (`cg_lagometer`), Show HUD (`cg_draw2D`), 3D
+  HUD Icons (`cg_draw3dIcons`), Draw Gun (`cg_drawGun`), Field of View
+  (`cg_fov`, 80 to 120), Shadows (`cg_shadows`, off or blob), Max FPS
+  (`com_maxfps`: 30, 60, 85, 125 or unlimited) and Sound Output (`s_driver`,
+  AHI or Paula, restarting the sound).
+- **`com_maxfps` defaults to 0, no cap** (it was 85). A saved
+  `q3config.cfg` keeps its value; Max FPS changes it.
+
+Settings are written to `q3config.cfg` when the game quits.
+
+**The built package is in [`release/`](release/)** (`Quake3-GLES3-297.lha`,
+with `SHA256SUMS`), refreshed only when a new build is released. Build 297
+(December 2026) holds the game and its modules, ogles3.library 1.1 built from
+ogles3's `es32` branch (commit `6c2206a`: the colour not read back after a
+swap), v3dglslc3 from ogles3 release 1.0.1 (compiler id `2CD22AC8`), and the
+213 programs compiled by that compiler for 640x480 and 1920x1080 (1,274
+files in `shaders/`). From its own drawer on the A1200 it loaded every
+program from `shaders/` and compiled none; timedemo `four` 72.0 fps at
+1920x1080 with sound off (61.2 with AHI sound). Build 296, the last package on
+ogles2.library (October 2026), is in the history (`Quake3-GLES2-296.lha`).
+
+The renderer compiles its GLSL programs (109 in build 296, 213 in the current
+sources); their compiled form depends on the screen size. The package ships
+them for 640x480 and 1920x1080; other modes compile once at their first start
+(about 90 to 110 s for build 296's programs) with the compiler in `libs/`,
+into `OGLES3Cache:` when that assign exists.
 
 ## Building
 
@@ -82,7 +144,8 @@ none is included.
 
 [ogles2](https://github.com/ladislawv/ogles2) (OpenGL ES 2.0 for AmigaOS 3 on
 the PiStorm's V3D) builds this engine with gl4es (`ports/ioq3`) and with
-ioquake3's GLES2 renderer (`ports/ioq3-gl2`).
+ioquake3's renderergl2 (`ports/ioq3-gl2`); ogles3 uses the renderergl2 build
+to compare its library with ogles2's.
 
 ## Licence
 

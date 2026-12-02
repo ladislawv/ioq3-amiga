@@ -3,7 +3,7 @@
 /ioquake3_objs*/
 *.o
 
-# The OpenGL ES 2.0 build (build_ioq3_ogles2_wsl.sh) writes here
+# The renderergl2 build on ogles2.library (build_ioq3_ogles2_wsl.sh) writes here
 /build_ogles2/
-# and its ogles3.library build (build_ioq3_ogles3_wsl.sh)
+# and on ogles3.library (build_ioq3_ogles3_wsl.sh, package_ioq3_ogles3_wsl.sh)
 /build_ogles3/
