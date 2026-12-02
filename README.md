@@ -35,6 +35,10 @@ modern renderer, `renderergl2`**, on [ogles3.library](https://github.com/ladisla
 47% faster than MiniGL (timedemo `four`, A1200 with a Pi 4: about 90 against
 61.3 fps); 72.2 fps at 1920x1080.
 
+**Download:** [`Quake3-GLES3-297.lha`](https://github.com/RTyp3r/ioq3-amiga-ogles3/releases/tag/build-297)
+from the Releases page (the game, ogles3.library, its shader compiler and
+the compiled shaders; the Quake III Arena data is not included).
+
 - `code/renderergl2/`, `code/renderercommon/`, `code/qcommon/json.h`: upstream
   ioquake3 at commit `83a7762`, with changes in `renderergl2`: normal and
   specular mapping off by default (Quake III's data has no such maps), a
@@ -113,8 +117,9 @@ MiniGL build has them too):
 
 Settings are written to `q3config.cfg` when the game quits.
 
-**The built package is in [`release/`](release/)** (`Quake3-GLES3-297.lha`,
-with `SHA256SUMS`), refreshed only when a new build is released. Build 297
+**Download: [build 297 on the Releases page](https://github.com/RTyp3r/ioq3-amiga-ogles3/releases/tag/build-297)**
+(`Quake3-GLES3-297.lha`). The same archive is in [`release/`](release/), with
+`SHA256SUMS`, refreshed only when a new build is released. Build 297
 (December 2026) holds the game and its modules, ogles3.library 1.1 built from
 ogles3's `es32` branch (commit `6c2206a`: the colour not read back after a
 swap), v3dglslc3 from ogles3 release 1.0.1 (compiler id `2CD22AC8`), and the
