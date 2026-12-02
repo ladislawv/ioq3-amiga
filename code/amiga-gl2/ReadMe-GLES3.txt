@@ -9,7 +9,7 @@ on an A1200 with a Pi 4 and ogles3.library 1.1, sound off: 90 fps at
 sound).
 
 The engine is Cowcat's AmigaOS 3 port of ioquake3 with the PiStorm changes;
-see github.com/ladislawv/ioq3-amiga.
+see github.com/RTyp3r/ioq3-amiga-ogles3.
 
 Needs
 -----
@@ -59,7 +59,7 @@ such maps, so they only cost); the menu can turn them on.
 Licences
 --------
 Quake III Arena's engine and this renderer: GPL v2 or later (COPYING.txt);
-the complete source is at github.com/ladislawv/ioq3-amiga.
+the complete source is at github.com/RTyp3r/ioq3-amiga-ogles3.
 ogles3.library: Hyperion MiniGL Open Source License; the shader compiler
 (libs/v3dglslc3) is Mesa, MIT; see licences/ and github.com/ladislawv/ogles3.
 Quake III Arena is a trademark of id Software; this project is not
