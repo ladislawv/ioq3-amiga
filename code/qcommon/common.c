@@ -3097,7 +3097,8 @@ void Com_Init( char *commandLine )
 	// init commands and vars
 	//
 	com_altivec = Cvar_Get ("com_altivec", "0", CVAR_ARCHIVE); // was 1 - Cowcat
-	com_maxfps = Cvar_Get ("com_maxfps", "85", CVAR_ARCHIVE);
+	// 0: no cap (the Amiga rarely reaches 85; Setup > Advanced > Max FPS sets one)
+	com_maxfps = Cvar_Get ("com_maxfps", "0", CVAR_ARCHIVE);
 	com_blood = Cvar_Get ("com_blood", "1", CVAR_ARCHIVE);
 
 	com_logfile = Cvar_Get ("logfile", "0", CVAR_ARCHIVE ); // was CVAR_TEMP - Cowcat

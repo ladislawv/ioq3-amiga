@@ -413,3 +413,197 @@ void UI_PreferencesMenu( void ) {
 	Preferences_MenuInit();
 	UI_PushMenu( &s_preferences.menu );
 }
+
+
+/*
+=======================================================================
+
+ADVANCED OPTIONS MENU
+
+Settings the stock menus leave to the console. Each row is a cvar and
+the values it may take; a value the cvar holds that is not among them
+shows as the nearest one (numbers) or the first (words).
+
+=======================================================================
+*/
+
+#define ID_ADV_FIRST			140
+#define ID_ADV_BACK				160
+#define ADVANCED_MAX_ITEMS		12
+
+typedef struct {
+	const char	*label;
+	const char	*cvar;
+	const char	**names;		// what the menu shows
+	const char	**values;		// what the cvar is set to, one per name
+	const char	*command;		// run after a change (NULL: none)
+} advancedOption_t;
+
+static const char *adv_offon_names[]	= { "off", "on", NULL };
+static const char *adv_offon_values[]	= { "0", "1", NULL };
+static const char *adv_fov_names[]		= { "80", "90", "100", "110", "120", NULL };
+static const char *adv_shadow_names[]	= { "off", "blob", NULL };
+static const char *adv_maxfps_names[]	= { "30", "60", "85", "125", "unlimited", NULL };
+static const char *adv_maxfps_values[]	= { "30", "60", "85", "125", "0", NULL };
+static const char *adv_sound_names[]	= { "AHI", "Paula", NULL };
+static const char *adv_sound_values[]	= { "ahi", "paula", NULL };
+
+static const advancedOption_t advancedOptions[] = {
+	{ "Show FPS:",			"cg_drawFPS",		adv_offon_names,	adv_offon_values,	NULL },
+	{ "Show Timer:",		"cg_drawTimer",		adv_offon_names,	adv_offon_values,	NULL },
+	{ "Lagometer:",			"cg_lagometer",		adv_offon_names,	adv_offon_values,	NULL },
+	{ "Show HUD:",			"cg_draw2D",		adv_offon_names,	adv_offon_values,	NULL },
+	{ "3D HUD Icons:",		"cg_draw3dIcons",	adv_offon_names,	adv_offon_values,	NULL },
+	{ "Draw Gun:",			"cg_drawGun",		adv_offon_names,	adv_offon_values,	NULL },
+	{ "Field of View:",		"cg_fov",			adv_fov_names,		adv_fov_names,		NULL },
+	{ "Shadows:",			"cg_shadows",		adv_shadow_names,	adv_offon_values,	NULL },
+	{ "Max FPS:",			"com_maxfps",		adv_maxfps_names,	adv_maxfps_values,	NULL },
+	{ "Sound Output:",		"s_driver",			adv_sound_names,	adv_sound_values,	"snd_restart\n" },
+};
+
+#define ADVANCED_NUM_OPTIONS	( (int)ARRAY_LEN( advancedOptions ) )
+
+typedef struct {
+	menuframework_s		menu;
+
+	menutext_s			banner;
+	menubitmap_s		framel;
+	menubitmap_s		framer;
+
+	menulist_s			option[ADVANCED_MAX_ITEMS];
+	menubitmap_s		back;
+} advancedOptions_t;
+
+static advancedOptions_t s_advanced;
+
+static int Advanced_CurrentIndex( const advancedOption_t *o ) {
+	char	buf[64];
+	float	v, d, best;
+	int		i, found;
+
+	trap_Cvar_VariableStringBuffer( o->cvar, buf, sizeof( buf ) );
+	for ( i = 0; o->values[i]; i++ ) {
+		if ( !Q_stricmp( buf, o->values[i] ) ) {
+			return i;
+		}
+	}
+	// not one of ours: the nearest number ("unlimited", 0, only for 0)
+	if ( buf[0] < '0' || buf[0] > '9' ) {
+		return 0;
+	}
+	v = atof( buf );
+	found = 0;
+	best = 1e9f;
+	for ( i = 0; o->values[i]; i++ ) {
+		if ( !atof( o->values[i] ) ) {
+			continue;
+		}
+		d = fabs( atof( o->values[i] ) - v );
+		if ( d < best ) {
+			best = d;
+			found = i;
+		}
+	}
+	return found;
+}
+
+static void Advanced_Event( void *ptr, int notification ) {
+	int		id;
+	const advancedOption_t *o;
+
+	if ( notification != QM_ACTIVATED ) {
+		return;
+	}
+
+	id = ((menucommon_s*)ptr)->id;
+	if ( id == ID_ADV_BACK ) {
+		UI_PopMenu();
+		return;
+	}
+	id -= ID_ADV_FIRST;
+	if ( id < 0 || id >= ADVANCED_NUM_OPTIONS ) {
+		return;
+	}
+	o = &advancedOptions[id];
+	trap_Cvar_Set( o->cvar, o->values[s_advanced.option[id].curvalue] );
+	if ( o->command ) {
+		trap_Cmd_ExecuteText( EXEC_APPEND, o->command );
+	}
+}
+
+static void Advanced_MenuInit( void ) {
+	int		i, y;
+
+	memset( &s_advanced, 0, sizeof( s_advanced ) );
+
+	Preferences_Cache();
+
+	s_advanced.menu.wrapAround = qtrue;
+	s_advanced.menu.fullscreen = qtrue;
+
+	s_advanced.banner.generic.type	= MTYPE_BTEXT;
+	s_advanced.banner.generic.x		= 320;
+	s_advanced.banner.generic.y		= 16;
+	s_advanced.banner.string		= "ADVANCED";
+	s_advanced.banner.color			= color_white;
+	s_advanced.banner.style			= UI_CENTER;
+
+	s_advanced.framel.generic.type	= MTYPE_BITMAP;
+	s_advanced.framel.generic.name	= ART_FRAMEL;
+	s_advanced.framel.generic.flags	= QMF_INACTIVE;
+	s_advanced.framel.generic.x		= 0;
+	s_advanced.framel.generic.y		= 78;
+	s_advanced.framel.width			= 256;
+	s_advanced.framel.height		= 329;
+
+	s_advanced.framer.generic.type	= MTYPE_BITMAP;
+	s_advanced.framer.generic.name	= ART_FRAMER;
+	s_advanced.framer.generic.flags	= QMF_INACTIVE;
+	s_advanced.framer.generic.x		= 376;
+	s_advanced.framer.generic.y		= 76;
+	s_advanced.framer.width			= 256;
+	s_advanced.framer.height		= 334;
+
+	Menu_AddItem( &s_advanced.menu, &s_advanced.banner );
+	Menu_AddItem( &s_advanced.menu, &s_advanced.framel );
+	Menu_AddItem( &s_advanced.menu, &s_advanced.framer );
+
+	y = 240 - ( ADVANCED_NUM_OPTIONS * ( BIGCHAR_HEIGHT + 2 ) ) / 2;
+	for ( i = 0; i < ADVANCED_NUM_OPTIONS && i < ADVANCED_MAX_ITEMS; i++ ) {
+		menulist_s *l = &s_advanced.option[i];
+
+		l->generic.type		= MTYPE_SPINCONTROL;
+		l->generic.name		= advancedOptions[i].label;
+		l->generic.flags	= QMF_PULSEIFFOCUS|QMF_SMALLFONT;
+		l->generic.callback	= Advanced_Event;
+		l->generic.id		= ID_ADV_FIRST + i;
+		l->generic.x		= PREFERENCES_X_POS;
+		l->generic.y		= y;
+		l->itemnames		= advancedOptions[i].names;
+		Menu_AddItem( &s_advanced.menu, l );
+		l->curvalue			= Advanced_CurrentIndex( &advancedOptions[i] );
+		y += BIGCHAR_HEIGHT + 2;
+	}
+
+	s_advanced.back.generic.type		= MTYPE_BITMAP;
+	s_advanced.back.generic.name		= ART_BACK0;
+	s_advanced.back.generic.flags		= QMF_LEFT_JUSTIFY|QMF_PULSEIFFOCUS;
+	s_advanced.back.generic.callback	= Advanced_Event;
+	s_advanced.back.generic.id			= ID_ADV_BACK;
+	s_advanced.back.generic.x			= 0;
+	s_advanced.back.generic.y			= 480-64;
+	s_advanced.back.width				= 128;
+	s_advanced.back.height				= 64;
+	s_advanced.back.focuspic			= ART_BACK1;
+	Menu_AddItem( &s_advanced.menu, &s_advanced.back );
+}
+
+/*
+===============
+UI_AdvancedOptionsMenu
+===============
+*/
+void UI_AdvancedOptionsMenu( void ) {
+	Advanced_MenuInit();
+	UI_PushMenu( &s_advanced.menu );
+}

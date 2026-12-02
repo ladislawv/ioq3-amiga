@@ -272,6 +272,7 @@ typedef struct {
 	menulist_s  	texturebits;
 	menulist_s  	geometry;
 	menulist_s  	filter;
+	menulist_s  	vsync;
 	menutext_s		driverinfo;
 
 	menubitmap_s	apply;
@@ -289,6 +290,7 @@ typedef struct
 	int filter;
 	int driver;
 	qboolean extensions;
+	int vsync;		// not in the templates (their 0): no preset changes it
 } InitialVideoOptions_s;
 
 static InitialVideoOptions_s	s_ivo;
@@ -475,6 +477,7 @@ static void GraphicsOptions_GetInitialVideo( void )
 	s_ivo.geometry    = s_graphicsoptions.geometry.curvalue;
 	s_ivo.filter      = s_graphicsoptions.filter.curvalue;
 	s_ivo.texturebits = s_graphicsoptions.texturebits.curvalue;
+	s_ivo.vsync       = s_graphicsoptions.vsync.curvalue;
 }
 
 /*
@@ -604,6 +607,10 @@ static void GraphicsOptions_UpdateMenuItems( void )
 	{
 		s_graphicsoptions.apply.generic.flags &= ~(QMF_HIDDEN|QMF_INACTIVE);
 	}
+	if ( s_ivo.vsync != s_graphicsoptions.vsync.curvalue )
+	{
+		s_graphicsoptions.apply.generic.flags &= ~(QMF_HIDDEN|QMF_INACTIVE);
+	}
 
 	GraphicsOptions_CheckConfig();
 }	
@@ -690,6 +697,9 @@ static void GraphicsOptions_ApplyChanges( void *unused, int notification )
 	{
 		trap_Cvar_Set( "r_textureMode", "GL_LINEAR_MIPMAP_NEAREST" );
 	}
+
+	// latched: the screen's context takes it when vid_restart makes it again
+	trap_Cvar_SetValue( "r_swapInterval", s_graphicsoptions.vsync.curvalue );
 
 	trap_Cmd_ExecuteText( EXEC_APPEND, "vid_restart\n" );
 }
@@ -868,6 +878,8 @@ static void GraphicsOptions_SetMenuItems( void )
 	{
 		s_graphicsoptions.filter.curvalue = 1;
 	}
+
+	s_graphicsoptions.vsync.curvalue = trap_Cvar_VariableValue( "r_swapInterval" ) != 0;
 
 	if ( trap_Cvar_VariableValue( "r_lodBias" ) > 0 )
 	{
@@ -1127,6 +1139,16 @@ void GraphicsOptions_MenuInit( void )
 	s_graphicsoptions.filter.generic.x	    = 400;
 	s_graphicsoptions.filter.generic.y	    = y;
 	s_graphicsoptions.filter.itemnames      = filter_names;
+	y += BIGCHAR_HEIGHT+2;
+
+	// references/modifies "r_swapInterval" (fullscreen only: the screen's
+	// buffers flip at its refresh)
+	s_graphicsoptions.vsync.generic.type    = MTYPE_SPINCONTROL;
+	s_graphicsoptions.vsync.generic.name	= "Vertical Sync:";
+	s_graphicsoptions.vsync.generic.flags	= QMF_PULSEIFFOCUS|QMF_SMALLFONT;
+	s_graphicsoptions.vsync.generic.x	    = 400;
+	s_graphicsoptions.vsync.generic.y	    = y;
+	s_graphicsoptions.vsync.itemnames       = enabled_names;
 	y += 2*BIGCHAR_HEIGHT;
 
 	s_graphicsoptions.driverinfo.generic.type     = MTYPE_PTEXT;
@@ -1180,6 +1202,7 @@ void GraphicsOptions_MenuInit( void )
 	Menu_AddItem( &s_graphicsoptions.menu, ( void * ) &s_graphicsoptions.tq );
 	Menu_AddItem( &s_graphicsoptions.menu, ( void * ) &s_graphicsoptions.texturebits );
 	Menu_AddItem( &s_graphicsoptions.menu, ( void * ) &s_graphicsoptions.filter );
+	Menu_AddItem( &s_graphicsoptions.menu, ( void * ) &s_graphicsoptions.vsync );
 	Menu_AddItem( &s_graphicsoptions.menu, ( void * ) &s_graphicsoptions.driverinfo );
 
 	Menu_AddItem( &s_graphicsoptions.menu, ( void * ) &s_graphicsoptions.back );

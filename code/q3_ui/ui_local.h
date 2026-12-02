@@ -433,6 +433,7 @@ extern void PlayerSettings_Cache( void );
 //
 extern void UI_PreferencesMenu( void );
 extern void Preferences_Cache( void );
+extern void UI_AdvancedOptionsMenu( void );
 
 //
 // ui_specifyleague.c

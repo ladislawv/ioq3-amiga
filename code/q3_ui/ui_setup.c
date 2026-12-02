@@ -48,6 +48,7 @@ SETUP MENU
 #define ID_SAVE					16
 #define ID_DEFAULTS				17
 #define ID_BACK					18
+#define ID_ADVANCED				19
 
 
 typedef struct {
@@ -60,6 +61,7 @@ typedef struct {
 	menutext_s		setupcontrols;
 	menutext_s		setupsystem;
 	menutext_s		game;
+	menutext_s		advanced;
 	menutext_s		cdkey;
 //	menutext_s		load;
 //	menutext_s		save;
@@ -121,6 +123,10 @@ static void UI_SetupMenu_Event( void *ptr, int event ) {
 
 	case ID_GAME:
 		UI_PreferencesMenu();
+		break;
+
+	case ID_ADVANCED:
+		UI_AdvancedOptionsMenu();
 		break;
 
 	case ID_CDKEY:
@@ -227,6 +233,18 @@ static void UI_SetupMenu_Init( void ) {
 	setupMenuInfo.game.color						= color_red;
 	setupMenuInfo.game.style						= UI_CENTER;
 
+	// The options only the console reached (ui_preferences.c).
+	y += SETUP_MENU_VERTICAL_SPACING;
+	setupMenuInfo.advanced.generic.type				= MTYPE_PTEXT;
+	setupMenuInfo.advanced.generic.flags			= QMF_CENTER_JUSTIFY|QMF_PULSEIFFOCUS;
+	setupMenuInfo.advanced.generic.x				= 320;
+	setupMenuInfo.advanced.generic.y				= y;
+	setupMenuInfo.advanced.generic.id				= ID_ADVANCED;
+	setupMenuInfo.advanced.generic.callback			= UI_SetupMenu_Event;
+	setupMenuInfo.advanced.string					= "ADVANCED";
+	setupMenuInfo.advanced.color					= color_red;
+	setupMenuInfo.advanced.style					= UI_CENTER;
+
 	y += SETUP_MENU_VERTICAL_SPACING;
 	setupMenuInfo.cdkey.generic.type				= MTYPE_PTEXT;
 	setupMenuInfo.cdkey.generic.flags				= QMF_CENTER_JUSTIFY|QMF_PULSEIFFOCUS;
@@ -293,6 +311,7 @@ static void UI_SetupMenu_Init( void ) {
 	Menu_AddItem( &setupMenuInfo.menu, &setupMenuInfo.setupcontrols );
 	Menu_AddItem( &setupMenuInfo.menu, &setupMenuInfo.setupsystem );
 	Menu_AddItem( &setupMenuInfo.menu, &setupMenuInfo.game );
+	Menu_AddItem( &setupMenuInfo.menu, &setupMenuInfo.advanced );
 	Menu_AddItem( &setupMenuInfo.menu, &setupMenuInfo.cdkey );
 //	Menu_AddItem( &setupMenuInfo.menu, &setupMenuInfo.load );
 //	Menu_AddItem( &setupMenuInfo.menu, &setupMenuInfo.save );
