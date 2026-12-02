@@ -379,6 +379,24 @@ void RB_BeginDrawingView (void) {
 		clearBits |= GL_COLOR_BUFFER_BIT;
 	}
 
+	/* ogles2 (code/amiga-gl2): a world view over the whole window draws
+	 * every pixel, so the colour left from the last frame is not needed:
+	 * discarded, the GPU does not read the old picture into its tiles (8 MB
+	 * a frame at 1920x1080: timedemo four 45.8 to 48.9 fps on the A1200).
+	 * ogles3.library keeps the colour anyway when something was drawn
+	 * earlier in the frame (the discard needs no job open).  Where a map
+	 * leaves a hole, the hole shows what the tile held instead of the last
+	 * frame. */
+	if ( r_discardColor->integer && qglDiscardFramebufferEXT
+		&& !( backEnd.refdef.rdflags & RDF_NOWORLDMODEL ) && !backEnd.viewParms.targetFbo
+		&& backEnd.viewParms.viewportX == 0 && backEnd.viewParms.viewportY == 0
+		&& backEnd.viewParms.viewportWidth == glConfig.vidWidth
+		&& backEnd.viewParms.viewportHeight == glConfig.vidHeight ) {
+		static const GLenum color = 0x1800; /* GL_COLOR_EXT */
+
+		qglDiscardFramebufferEXT( GL_FRAMEBUFFER, 1, &color );
+	}
+
 	qglClear( clearBits );
 
 	if ( ( backEnd.refdef.rdflags & RDF_HYPERSPACE ) )

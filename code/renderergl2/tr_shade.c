@@ -488,13 +488,111 @@ static void ComputeDeformValues(int *deformGen, vec5_t deformParams)
 }
 
 
+/*
+ * ogles2 (code/amiga-gl2): dlights drawn several to a pass, by a shader
+ * without discard (glsl/dlight_fp.glsl, DLIGHT_COUNT), when r_dlightMulti.
+ *
+ * Without discard is what counts: a fragment shader that can discard turns
+ * the V3D's early depth test off for its draws, so each dlight pass shaded
+ * every pixel of the surface, hidden ones too.  Where no light reaches, the
+ * shader gives 0 and the blend leaves the pixel as it was.  Timedemo four at 1920x1080 on
+ * the A1200 (PiStorm, ogles3.library): 44.8 fps with r_dlightMulti 0, 45.9
+ * with 1, 52 with no dlights; pixel-identical screenshots.
+ *
+ * Grouping cuts the passes by 9% (11336 to 10274 over the demo), for almost
+ * nothing on its own (45.0): lights near each other mostly overlap.  Grouping
+ * every light regardless cut them by 30% and was no faster.
+ *
+ * The pass blends DST_COLOR, ONE: dst * (1 + c), with c clamped to 1, so a
+ * pass can at most double the pixel, while separate passes multiply.  Where
+ * two lights both reach a pixel, one pass could come out darker.  A light
+ * only reaches points within half its radius in x and y (the dlight image is
+ * 0 outside that square, and clamped), so lights share a pass only when those
+ * squares are apart; and a light only joins a pass drawn earlier than its own
+ * turn when it is apart from every light in the passes it moves ahead of.
+ * Each pixel then gets the same lights in the same order as before.
+ * Additive lights keep a pass each.
+ */
+static const int dlightInfoUniforms[DLIGHT_MULTI_MAX] =
+	{ UNIFORM_DLIGHTINFO, UNIFORM_DLIGHTINFO2, UNIFORM_DLIGHTINFO3, UNIFORM_DLIGHTINFO4 };
+static const int dlightColorUniforms[DLIGHT_MULTI_MAX] =
+	{ UNIFORM_COLOR, UNIFORM_DLIGHTCOLOR2, UNIFORM_DLIGHTCOLOR3, UNIFORM_DLIGHTCOLOR4 };
+
+static qboolean DlightsOverlap( const dlight_t *a, const dlight_t *b )
+{
+	float reach = 0.5f * ( a->radius + b->radius );
+
+	return fabs( a->transformed[0] - b->transformed[0] ) < reach
+		&& fabs( a->transformed[1] - b->transformed[1] ) < reach;
+}
+
+static void DrawDlightPass( dlight_t **lights, int count, int deformGen, vec5_t deformParams )
+{
+	shaderProgram_t *sp;
+	int i;
+	int deform = deformGen == DGEN_NONE ? 0 : 1;
+
+	sp = r_dlightMulti->integer > 0 ? &tr.dlightMultiShader[deform][count - 1] : &tr.dlightShader[deform];
+
+	backEnd.pc.c_dlightDraws++;
+
+	GLSL_BindProgram(sp);
+
+	GLSL_SetUniformMat4(sp, UNIFORM_MODELVIEWPROJECTIONMATRIX, glState.modelviewProjection);
+
+	GLSL_SetUniformFloat(sp, UNIFORM_VERTEXLERP, glState.vertexAttribsInterpolation);
+
+	GLSL_SetUniformInt(sp, UNIFORM_DEFORMGEN, deformGen);
+	if (deformGen != DGEN_NONE)
+	{
+		GLSL_SetUniformFloat5(sp, UNIFORM_DEFORMPARAMS, deformParams);
+		GLSL_SetUniformFloat(sp, UNIFORM_TIME, tess.shaderTime);
+	}
+
+	for ( i = 0 ; i < count ; i++ ) {
+		dlight_t *dl = lights[i];
+		vec4_t vector;
+
+		vector[0] = dl->color[0];
+		vector[1] = dl->color[1];
+		vector[2] = dl->color[2];
+		vector[3] = 1.0f;
+		GLSL_SetUniformVec4(sp, dlightColorUniforms[i], vector);
+
+		vector[0] = dl->transformed[0];
+		vector[1] = dl->transformed[1];
+		vector[2] = dl->transformed[2];
+		vector[3] = 1.0f / dl->radius;
+		GLSL_SetUniformVec4(sp, dlightInfoUniforms[i], vector);
+	}
+
+	GL_BindToTMU( tr.dlightImage, TB_COLORMAP );
+
+	// include GLS_DEPTHFUNC_EQUAL so alpha tested surfaces don't add light
+	// where they aren't rendered
+	if ( lights[0]->additive ) {
+		GL_State( GLS_ATEST_GT_0 | GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE | GLS_DEPTHFUNC_EQUAL );
+	}
+	else {
+		GL_State( GLS_ATEST_GT_0 | GLS_SRCBLEND_DST_COLOR | GLS_DSTBLEND_ONE | GLS_DEPTHFUNC_EQUAL );
+	}
+
+	GLSL_SetUniformInt(sp, UNIFORM_ALPHATEST, 1);
+
+	R_DrawElements(tess.numIndexes, tess.firstIndex);
+
+	backEnd.pc.c_totalIndexes += tess.numIndexes;
+	backEnd.pc.c_dlightIndexes += tess.numIndexes;
+	backEnd.pc.c_dlightVertexes += tess.numVertexes;
+}
+
 static void ProjectDlightTexture( void ) {
-	int		l;
-	vec3_t	origin;
-	float	scale;
-	float	radius;
+	int		l, g;
 	int deformGen;
 	vec5_t deformParams;
+	dlight_t *groups[MAX_DLIGHTS][DLIGHT_MULTI_MAX];
+	int groupCount[MAX_DLIGHTS];
+	int numGroups = 0;
 
 	if ( !backEnd.refdef.num_dlights ) {
 		return;
@@ -504,65 +602,43 @@ static void ProjectDlightTexture( void ) {
 
 	for ( l = 0 ; l < backEnd.refdef.num_dlights ; l++ ) {
 		dlight_t	*dl;
-		shaderProgram_t *sp;
-		vec4_t vector;
+		int join = -1;
 
 		if ( !( tess.dlightBits & ( 1 << l ) ) ) {
 			continue;	// this surface definitely doesn't have any of this light
 		}
 
 		dl = &backEnd.refdef.dlights[l];
-		VectorCopy( dl->transformed, origin );
-		radius = dl->radius;
-		scale = 1.0f / radius;
 
-		sp = &tr.dlightShader[deformGen == DGEN_NONE ? 0 : 1];
+		if ( r_dlightMulti->integer > 0 && !dl->additive ) {
+			// the earliest pass with room that the light can join without
+			// meeting a light drawn at or after that pass
+			for ( g = numGroups - 1 ; g >= 0 ; g-- ) {
+				int i;
 
-		backEnd.pc.c_dlightDraws++;
-
-		GLSL_BindProgram(sp);
-
-		GLSL_SetUniformMat4(sp, UNIFORM_MODELVIEWPROJECTIONMATRIX, glState.modelviewProjection);
-
-		GLSL_SetUniformFloat(sp, UNIFORM_VERTEXLERP, glState.vertexAttribsInterpolation);
-		
-		GLSL_SetUniformInt(sp, UNIFORM_DEFORMGEN, deformGen);
-		if (deformGen != DGEN_NONE)
-		{
-			GLSL_SetUniformFloat5(sp, UNIFORM_DEFORMPARAMS, deformParams);
-			GLSL_SetUniformFloat(sp, UNIFORM_TIME, tess.shaderTime);
+				for ( i = 0 ; i < groupCount[g] ; i++ ) {
+					if ( DlightsOverlap( dl, groups[g][i] ) ) {
+						break;
+					}
+				}
+				if ( i < groupCount[g] ) {
+					break;
+				}
+				if ( groupCount[g] < DLIGHT_MULTI_MAX && !groups[g][0]->additive ) {
+					join = g;
+				}
+			}
 		}
 
-		vector[0] = dl->color[0];
-		vector[1] = dl->color[1];
-		vector[2] = dl->color[2];
-		vector[3] = 1.0f;
-		GLSL_SetUniformVec4(sp, UNIFORM_COLOR, vector);
-
-		vector[0] = origin[0];
-		vector[1] = origin[1];
-		vector[2] = origin[2];
-		vector[3] = scale;
-		GLSL_SetUniformVec4(sp, UNIFORM_DLIGHTINFO, vector);
-	  
-		GL_BindToTMU( tr.dlightImage, TB_COLORMAP );
-
-		// include GLS_DEPTHFUNC_EQUAL so alpha tested surfaces don't add light
-		// where they aren't rendered
-		if ( dl->additive ) {
-			GL_State( GLS_ATEST_GT_0 | GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE | GLS_DEPTHFUNC_EQUAL );
+		if ( join < 0 ) {
+			join = numGroups++;
+			groupCount[join] = 0;
 		}
-		else {
-			GL_State( GLS_ATEST_GT_0 | GLS_SRCBLEND_DST_COLOR | GLS_DSTBLEND_ONE | GLS_DEPTHFUNC_EQUAL );
-		}
+		groups[join][groupCount[join]++] = dl;
+	}
 
-		GLSL_SetUniformInt(sp, UNIFORM_ALPHATEST, 1);
-
-		R_DrawElements(tess.numIndexes, tess.firstIndex);
-
-		backEnd.pc.c_totalIndexes += tess.numIndexes;
-		backEnd.pc.c_dlightIndexes += tess.numIndexes;
-		backEnd.pc.c_dlightVertexes += tess.numVertexes;
+	for ( g = 0 ; g < numGroups ; g++ ) {
+		DrawDlightPass( groups[g], groupCount[g], deformGen, deformParams );
 	}
 }
 
@@ -1250,6 +1326,21 @@ static void RB_IterateStagesGeneric( shaderCommands_t *input )
 			sp = GLSL_GetGenericShaderProgram(stage);
 
 			backEnd.pc.c_genericDraws++;
+		}
+
+		/* ogles2 (code/amiga-gl2): only a stage with an alpha test gets a
+		 * program that can discard (USE_ALPHA_TEST, the top bit of the
+		 * variant index): ogles3.library, as Mesa, turns the V3D's early
+		 * depth test off for such a program's draws, so every hidden pixel
+		 * of them is shaded.  With the test in every program, that was
+		 * every draw: timedemo four at 1920x1080 went from 45.8 to 67.4 fps
+		 * without it. */
+		if (pStage->stateBits & GLS_ATEST_BITS)
+		{
+			if (sp >= tr.genericShader && sp < tr.genericShader + GENERICDEF_USE_ALPHA_TEST)
+				sp += GENERICDEF_USE_ALPHA_TEST;
+			else if (sp >= tr.lightallShader && sp < tr.lightallShader + LIGHTDEF_USE_ALPHA_TEST)
+				sp += LIGHTDEF_USE_ALPHA_TEST;
 		}
 
 		GLSL_BindProgram(sp);

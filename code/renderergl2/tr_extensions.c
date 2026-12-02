@@ -30,6 +30,9 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "tr_local.h"
 #include "tr_dsa.h"
 
+/* ogles2 (code/amiga-gl2): GL_EXT_discard_framebuffer, or NULL */
+void (APIENTRYP qglDiscardFramebufferEXT)(GLenum target, GLsizei numAttachments, const GLenum *attachments);
+
 void GLimp_InitExtraExtensions(void)
 {
 	char *extension;
@@ -153,6 +156,21 @@ void GLimp_InitExtraExtensions(void)
 			glRefConfig.vaoCacheGlIndexType = GL_UNSIGNED_INT;
 			glRefConfig.vaoCacheGlIndexSize = sizeof(unsigned int);
 			ri.Printf(PRINT_ALL, result[1], extension);
+		}
+		else
+		{
+			ri.Printf(PRINT_ALL, result[2], extension);
+		}
+
+		// ogles2 (code/amiga-gl2): GL_EXT_discard_framebuffer, for
+		// RB_BeginDrawingView (tr_backend.c)
+		extension = "GL_EXT_discard_framebuffer";
+		qglDiscardFramebufferEXT = NULL;
+		if (SDL_GL_ExtensionSupported(extension))
+		{
+			qglDiscardFramebufferEXT = (void (APIENTRYP)(GLenum, GLsizei, const GLenum *))
+				SDL_GL_GetProcAddress("glDiscardFramebufferEXT");
+			ri.Printf(PRINT_ALL, result[qglDiscardFramebufferEXT != NULL], extension);
 		}
 		else
 		{

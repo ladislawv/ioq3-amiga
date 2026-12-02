@@ -113,6 +113,12 @@ static uniformInfo_t uniformsInfo[] =
 	{ "u_VertColor", GLSL_VEC4 },
 
 	{ "u_DlightInfo",    GLSL_VEC4 },
+	{ "u_DlightInfo2",   GLSL_VEC4 },
+	{ "u_DlightColor2",  GLSL_VEC4 },
+	{ "u_DlightInfo3",   GLSL_VEC4 },
+	{ "u_DlightColor3",  GLSL_VEC4 },
+	{ "u_DlightInfo4",   GLSL_VEC4 },
+	{ "u_DlightColor4",  GLSL_VEC4 },
 	{ "u_LightForward",  GLSL_VEC3 },
 	{ "u_LightUp",       GLSL_VEC3 },
 	{ "u_LightRight",    GLSL_VEC3 },
@@ -1021,6 +1027,10 @@ void GLSL_InitGPUShaders(void)
 		if (i & GENERICDEF_USE_RGBAGEN)
 			Q_strcat(extradefines, 1024, "#define USE_RGBAGEN\n");
 
+		/* ogles2 (code/amiga-gl2): the alpha test, see glsl/generic_fp.glsl */
+		if (i & GENERICDEF_USE_ALPHA_TEST)
+			Q_strcat(extradefines, 1024, "#define USE_ALPHA_TEST\n");
+
 		if (!GLSL_InitGPUShader(&tr.genericShader[i], "generic", attribs, qtrue, extradefines, qtrue, fallbackShader_generic_vp, fallbackShader_generic_fp))
 		{
 			ri.Error(ERR_FATAL, "Could not load generic shader!");
@@ -1114,6 +1124,40 @@ void GLSL_InitGPUShaders(void)
 		GLSL_FinishGPUShader(&tr.dlightShader[i]);
 
 		numEtcShaders++;
+	}
+
+	/* ogles2 (code/amiga-gl2): the same pass for 1 to DLIGHT_MULTI_MAX lights, without discard */
+	for (i = 0; i < DLIGHTDEF_COUNT; i++)
+	{
+		int n;
+
+		for (n = 1; n <= DLIGHT_MULTI_MAX; n++)
+		{
+			shaderProgram_t *sp = &tr.dlightMultiShader[i][n - 1];
+
+			attribs = ATTR_POSITION | ATTR_NORMAL | ATTR_TEXCOORD;
+			extradefines[0] = '\0';
+
+			if (i & DLIGHTDEF_USE_DEFORM_VERTEXES)
+			{
+				Q_strcat(extradefines, 1024, "#define USE_DEFORM_VERTEXES\n");
+			}
+
+			Q_strcat(extradefines, 1024, va("#define DLIGHT_COUNT %d\n", n));
+
+			if (!GLSL_InitGPUShader(sp, "dlight", attribs, qtrue, extradefines, qtrue, fallbackShader_dlight_vp, fallbackShader_dlight_fp))
+			{
+				ri.Error(ERR_FATAL, "Could not load dlight shader!");
+			}
+
+			GLSL_InitUniforms(sp);
+
+			GLSL_SetUniformInt(sp, UNIFORM_DIFFUSEMAP, TB_DIFFUSEMAP);
+
+			GLSL_FinishGPUShader(sp);
+
+			numEtcShaders++;
+		}
 	}
 
 
@@ -1259,6 +1303,10 @@ void GLSL_InitGPUShaders(void)
 			Q_strcat(extradefines, 1024, va("#define USE_BONE_ANIMATION\n#define MAX_GLSL_BONES %d\n", glRefConfig.glslMaxAnimatedBones));
 			attribs |= ATTR_BONE_INDEXES | ATTR_BONE_WEIGHTS;
 		}
+
+		/* ogles2 (code/amiga-gl2): the alpha test, see glsl/lightall_fp.glsl */
+		if (i & LIGHTDEF_USE_ALPHA_TEST)
+			Q_strcat(extradefines, 1024, "#define USE_ALPHA_TEST\n");
 
 		if (!GLSL_InitGPUShader(&tr.lightallShader[i], "lightall", attribs, qtrue, extradefines, qtrue, fallbackShader_lightall_vp, fallbackShader_lightall_fp))
 		{
@@ -1575,6 +1623,14 @@ void GLSL_ShutdownGPUShaders(void)
 
 	for ( i = 0; i < DLIGHTDEF_COUNT; i++)
 		GLSL_DeleteGPUShader(&tr.dlightShader[i]);
+
+	for ( i = 0; i < DLIGHTDEF_COUNT; i++)
+	{
+		int n;
+
+		for ( n = 0; n < DLIGHT_MULTI_MAX; n++)
+			GLSL_DeleteGPUShader(&tr.dlightMultiShader[i][n]);
+	}
 
 	for ( i = 0; i < LIGHTDEF_COUNT; i++)
 		GLSL_DeleteGPUShader(&tr.lightallShader[i]);

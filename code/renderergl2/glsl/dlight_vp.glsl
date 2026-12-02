@@ -16,6 +16,42 @@ uniform mat4   u_ModelViewProjectionMatrix;
 varying vec2   var_Tex1;
 varying vec4   var_Color;
 
+#if defined(DLIGHT_COUNT)
+// ogles2 (code/amiga-gl2): DLIGHT_COUNT lights in one pass (tr_shade.c,
+// ProjectDlightTexture); light 1 keeps u_DlightInfo, u_Color and the
+// varyings above.
+#if DLIGHT_COUNT >= 2
+uniform vec4   u_DlightInfo2;
+uniform vec4   u_DlightColor2;
+varying vec2   var_Tex2;
+varying vec4   var_Color2;
+#endif
+#if DLIGHT_COUNT >= 3
+uniform vec4   u_DlightInfo3;
+uniform vec4   u_DlightColor3;
+varying vec2   var_Tex3;
+varying vec4   var_Color3;
+#endif
+#if DLIGHT_COUNT >= 4
+uniform vec4   u_DlightInfo4;
+uniform vec4   u_DlightColor4;
+varying vec2   var_Tex4;
+varying vec4   var_Color4;
+#endif
+
+// the same arithmetic as the single-light main() below
+vec4 DlightVertex(vec4 info, vec4 color, vec3 position, vec3 normal, out vec2 tex)
+{
+	vec3 dist = info.xyz - position;
+
+	tex = dist.xy * info.a + vec2(0.5);
+	float dlightmod = step(0.0, dot(dist, normal));
+	dlightmod *= clamp(2.0 * (1.0 - abs(dist.z) * info.a), 0.0, 1.0);
+
+	return color * dlightmod;
+}
+#endif
+
 #if defined(USE_DEFORM_VERTEXES)
 vec3 DeformPosition(const vec3 pos, const vec3 normal, const vec2 st)
 {
@@ -81,7 +117,25 @@ void main()
 #endif
 
 	gl_Position = u_ModelViewProjectionMatrix * vec4(position, 1.0);
-		
+
+#if defined(DLIGHT_COUNT)
+	vec2 tex;
+
+	var_Color = DlightVertex(u_DlightInfo, u_Color, position, normal, tex);
+	var_Tex1 = tex;
+#if DLIGHT_COUNT >= 2
+	var_Color2 = DlightVertex(u_DlightInfo2, u_DlightColor2, position, normal, tex);
+	var_Tex2 = tex;
+#endif
+#if DLIGHT_COUNT >= 3
+	var_Color3 = DlightVertex(u_DlightInfo3, u_DlightColor3, position, normal, tex);
+	var_Tex3 = tex;
+#endif
+#if DLIGHT_COUNT >= 4
+	var_Color4 = DlightVertex(u_DlightInfo4, u_DlightColor4, position, normal, tex);
+	var_Tex4 = tex;
+#endif
+#else
 	vec3 dist = u_DlightInfo.xyz - position;
 
 	var_Tex1 = dist.xy * u_DlightInfo.a + vec2(0.5);
@@ -89,4 +143,5 @@ void main()
 	dlightmod *= clamp(2.0 * (1.0 - abs(dist.z) * u_DlightInfo.a), 0.0, 1.0);
 	
 	var_Color = u_Color * dlightmod;
+#endif
 }

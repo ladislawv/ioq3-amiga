@@ -296,6 +296,10 @@ void main()
 	vec4 diffuse = texture2D(u_DiffuseMap, texCoords);
 	
 	float alpha = diffuse.a * var_Color.a;
+#if defined(USE_ALPHA_TEST)
+	// ogles2 (code/amiga-gl2): only in the variant for stages with an alpha
+	// test: a shader that can discard turns the GPU's early depth test off
+	// for its draws, and every hidden pixel is shaded (tr_shade.c).
 	if (u_AlphaTest == 1)
 	{
 		if (alpha == 0.0)
@@ -311,6 +315,7 @@ void main()
 		if (alpha < 0.5)
 			discard;
 	}
+#endif
 
 #if defined(USE_LIGHT) && !defined(USE_FAST_LIGHT)
 	L = var_LightDir.xyz;

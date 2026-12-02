@@ -75,6 +75,8 @@ cvar_t	*r_fastsky;
 cvar_t	*r_drawSun;
 cvar_t	*r_dynamiclight;
 cvar_t	*r_dlightBacks;
+cvar_t	*r_dlightMulti;
+cvar_t	*r_discardColor;
 
 cvar_t	*r_lodbias;
 cvar_t	*r_lodscale;
@@ -1368,6 +1370,14 @@ void R_Register( void )
 	r_drawSun = ri.Cvar_Get( "r_drawSun", "0", CVAR_ARCHIVE );
 	r_dynamiclight = ri.Cvar_Get( "r_dynamiclight", "1", CVAR_ARCHIVE );
 	r_dlightBacks = ri.Cvar_Get( "r_dlightBacks", "1", CVAR_ARCHIVE );
+	/* ogles2 (code/amiga-gl2): dlights by a shader without discard, up to
+	 * DLIGHT_MULTI_MAX in one pass when they never reach the same pixel
+	 * (tr_shade.c, ProjectDlightTexture); 0 draws one pass per light, as before. */
+	r_dlightMulti = ri.Cvar_Get( "r_dlightMulti", "1", CVAR_ARCHIVE );
+	/* ogles2 (code/amiga-gl2): a world view over the whole window does not
+	 * read the last frame's picture back into the GPU's tiles (tr_backend.c,
+	 * RB_BeginDrawingView); 0 reads it, as before. */
+	r_discardColor = ri.Cvar_Get( "r_discardColor", "1", CVAR_ARCHIVE );
 	r_finish = ri.Cvar_Get ("r_finish", "0", CVAR_ARCHIVE);
 	r_textureMode = ri.Cvar_Get( "r_textureMode", "GL_LINEAR_MIPMAP_LINEAR", CVAR_ARCHIVE );
 #ifdef __EMSCRIPTEN__

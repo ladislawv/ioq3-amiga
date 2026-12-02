@@ -557,8 +557,9 @@ enum
 	GENERICDEF_USE_FOG              = 0x0008,
 	GENERICDEF_USE_RGBAGEN          = 0x0010,
 	GENERICDEF_USE_BONE_ANIMATION   = 0x0020,
-	GENERICDEF_ALL                  = 0x003F,
-	GENERICDEF_COUNT                = 0x0040,
+	GENERICDEF_USE_ALPHA_TEST       = 0x0040, // ogles2 (code/amiga-gl2): the top bit (tr_shade.c)
+	GENERICDEF_ALL                  = 0x007F,
+	GENERICDEF_COUNT                = 0x0080,
 };
 
 enum
@@ -577,6 +578,9 @@ enum
 	DLIGHTDEF_COUNT                = 0x0002,
 };
 
+// ogles2 (code/amiga-gl2): the most lights one dlight pass draws (tr_shade.c)
+#define DLIGHT_MULTI_MAX 4
+
 enum
 {
 	LIGHTDEF_USE_LIGHTMAP        = 0x0001,
@@ -588,8 +592,9 @@ enum
 	LIGHTDEF_USE_PARALLAXMAP     = 0x0010,
 	LIGHTDEF_USE_SHADOWMAP       = 0x0020,
 	LIGHTDEF_ENTITY_BONE_ANIMATION = 0x0040,
-	LIGHTDEF_ALL                 = 0x007F,
-	LIGHTDEF_COUNT               = 0x0080
+	LIGHTDEF_USE_ALPHA_TEST      = 0x0080, // ogles2 (code/amiga-gl2): the top bit (tr_shade.c)
+	LIGHTDEF_ALL                 = 0x00FF,
+	LIGHTDEF_COUNT               = 0x0100
 };
 
 enum
@@ -662,6 +667,12 @@ typedef enum
 	UNIFORM_VERTCOLOR,
 
 	UNIFORM_DLIGHTINFO,
+	UNIFORM_DLIGHTINFO2,  // ogles2 (code/amiga-gl2): lights 2-4 of a multi-light dlight pass
+	UNIFORM_DLIGHTCOLOR2,
+	UNIFORM_DLIGHTINFO3,
+	UNIFORM_DLIGHTCOLOR3,
+	UNIFORM_DLIGHTINFO4,
+	UNIFORM_DLIGHTCOLOR4,
 	UNIFORM_LIGHTFORWARD,
 	UNIFORM_LIGHTUP,
 	UNIFORM_LIGHTRIGHT,
@@ -1606,6 +1617,7 @@ typedef struct {
 	shaderProgram_t textureColorShader;
 	shaderProgram_t fogShader[FOGDEF_COUNT];
 	shaderProgram_t dlightShader[DLIGHTDEF_COUNT];
+	shaderProgram_t dlightMultiShader[DLIGHTDEF_COUNT][DLIGHT_MULTI_MAX]; // ogles2 (code/amiga-gl2): 1 to DLIGHT_MULTI_MAX lights in one pass
 	shaderProgram_t lightallShader[LIGHTDEF_COUNT];
 	shaderProgram_t shadowmapShader[SHADOWMAPDEF_COUNT];
 	shaderProgram_t pshadowShader;
@@ -1718,6 +1730,9 @@ extern cvar_t	*r_fastsky;				// controls whether sky should be cleared or drawn
 extern cvar_t	*r_drawSun;				// controls drawing of sun quad
 extern cvar_t	*r_dynamiclight;		// dynamic lights enabled/disabled
 extern cvar_t	*r_dlightBacks;			// dlight non-facing surfaces for continuity
+extern cvar_t	*r_dlightMulti;			// ogles2 (code/amiga-gl2): several dlights in one pass
+extern cvar_t	*r_discardColor;		// ogles2 (code/amiga-gl2): the old picture not read back (tr_backend.c)
+extern void (APIENTRYP qglDiscardFramebufferEXT)(GLenum target, GLsizei numAttachments, const GLenum *attachments);
 
 extern	cvar_t	*r_norefresh;			// bypasses the ref rendering
 extern	cvar_t	*r_drawentities;		// disable/enable entity rendering

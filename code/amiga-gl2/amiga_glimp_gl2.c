@@ -228,7 +228,7 @@ static ULONG find_mode(int w, int h)
  * taken longer than a cache load could, a line and a progress bar are drawn
  * straight into the window's RastPort (the screen's bitmap the GPU renders
  * into; the first frame covers them). No GL state is touched. */
-#define SHADERS_EXPECTED 109 /* the default settings' programs */
+#define SHADERS_EXPECTED 213 /* the default settings' programs (qconsole.log: "loaded 213 GLSL shaders") */
 static int shader_count, shader_last, shader_shown;
 
 void GLimp_ShaderProgress(void)
