@@ -6,7 +6,8 @@ Quake III Arena for 68k AmigaOS 3 on a PiStorm, drawn by the Raspberry Pi
 (renderergl2) with per-pixel shaders, in place of MiniGL. Timedemo "four"
 on an A1200 with a Pi 4 and ogles3.library 1.1, sound off: 90 fps at
 640 x 480 (the MiniGL build: 61.3) and 73 fps at 1920 x 1080 (68 with
-Paula sound, 64 with AHI).
+Paula sound, 64 with AHI). With the Emu68 1.1 beta2 kernel, 1920 x 1080:
+75.6 fps with sound off, 71.2 with Paula sound, 69.7 with AHI.
 
 The engine is Cowcat's AmigaOS 3 port of ioquake3 with the PiStorm changes;
 see github.com/RTyp3r/ioq3-amiga-ogles3.
