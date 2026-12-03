@@ -33,9 +33,9 @@ Besides the MiniGL build, this tree builds Quake III with **ioquake3's
 modern renderer, `renderergl2`**, on [ogles3.library](https://github.com/ladislawv/ogles3)
 (OpenGL ES 3.1 on the PiStorm's V3D): per-pixel shaders, and at 640x480 about
 47% faster than MiniGL (timedemo `four`, A1200 with a Pi 4: about 90 against
-61.3 fps); 72.2 fps at 1920x1080.
+61.3 fps); 73 fps at 1920x1080 (67.7 with Paula sound, 64.4 with AHI).
 
-**Download:** [`Quake3-GLES3-297.lha`](https://github.com/RTyp3r/ioq3-amiga-ogles3/releases/tag/build-297)
+**Download:** [`Quake3-GLES3-298.lha`](https://github.com/RTyp3r/ioq3-amiga-ogles3/releases/tag/build-298)
 from the Releases page (the game, ogles3.library, its shader compiler and
 the compiled shaders; the Quake III Arena data is not included).
 
@@ -102,7 +102,7 @@ build.
   `discard`, up to 4 lights in a pass when they never reach the same pixel
   (`tr_shade.c`, `glsl/dlight_*.glsl`). 0 draws the original pass.
 
-### Cheaper sound mixing (December 2026, after build 297)
+### Cheaper sound mixing (December 2026, build 298)
 
 Timedemo `four` at 1920x1080 on the same A1200: with Paula sound **from 57.9
 to 67.7 fps**, with AHI from about 61 to 64.4 (73.0 with sound off).
@@ -140,16 +140,18 @@ MiniGL build has them too):
 
 Settings are written to `q3config.cfg` when the game quits.
 
-**Download: [build 297 on the Releases page](https://github.com/RTyp3r/ioq3-amiga-ogles3/releases/tag/build-297)**
-(`Quake3-GLES3-297.lha`). The same archive is in [`release/`](release/), with
-`SHA256SUMS`, refreshed only when a new build is released. Build 297
+**Download: [build 298 on the Releases page](https://github.com/RTyp3r/ioq3-amiga-ogles3/releases/tag/build-298)**
+(`Quake3-GLES3-298.lha`). The same archive is in [`release/`](release/), with
+`SHA256SUMS`, refreshed only when a new build is released. Build 298
 (December 2026) holds the game and its modules, ogles3.library 1.1 built from
 ogles3's `es32` branch (commit `6c2206a`: the colour not read back after a
 swap), v3dglslc3 from ogles3 release 1.0.1 (compiler id `2CD22AC8`), and the
 213 programs compiled by that compiler for 640x480 and 1920x1080 (1,274
-files in `shaders/`). From its own drawer on the A1200 it loaded every
-program from `shaders/` and compiled none; timedemo `four` 72.0 fps at
-1920x1080 with sound off (61.2 with AHI sound). Build 296, the last package on
+files in `shaders/`): build 297 with the cheaper sound mixing above, and the
+launcher icon. From its own drawer on the A1200, build 297 loaded every
+program from `shaders/` and compiled none. Timedemo `four` at 1920x1080 with
+build 298: 73.0 fps with sound off, 67.7 with Paula sound, 64.4 with AHI
+(build 297: 72.0, 57.9, 61.2). Build 296, the last package on
 ogles2.library (October 2026), is in the history (`Quake3-GLES2-296.lha`).
 
 The renderer compiles its GLSL programs (109 in build 296, 213 in the current
