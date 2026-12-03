@@ -74,7 +74,7 @@ ogles3's development compares the two libraries with the two builds (ogles3's
 
 Timedemo `four` on an A1200 with a Pi 4, ogles3.library 1.1, the whole demo,
 sound off: **1920x1080 from 44.8 to 72.2 fps**, 640x480 from 88.3 to about 90
-(there the CPU is the limit; AHI sound costs about 11 fps at 1920x1080). Screenshots at frames 400 and 700 match the earlier
+(there the CPU is the limit). Screenshots at frames 400 and 700 match the earlier
 build.
 
 | Change | 1920x1080 |
@@ -101,6 +101,26 @@ build.
 - **`r_dlightMulti` (default 1).** Dynamic light passes by a shader without
   `discard`, up to 4 lights in a pass when they never reach the same pixel
   (`tr_shade.c`, `glsl/dlight_*.glsl`). 0 draws the original pass.
+
+### Cheaper sound mixing (December 2026, after build 297)
+
+Timedemo `four` at 1920x1080 on the same A1200: with Paula sound **from 57.9
+to 67.7 fps**, with AHI from about 61 to 64.4 (73.0 with sound off).
+
+- **Mixed three frames ahead, not ten** (`S_Update_` in `client/snd_dma.c`).
+  Every frame mixes again from 50 ms ahead of the playing position
+  (`s_mixPreStep`), so a new sound starts in time; the end of that window
+  was about ten frame times further (the formula added a raw 0.05 and
+  `sane * speed * 0.01`), so each frame mixed and wrote ten frames' worth of
+  sound when one is new. It now ends three frame times past the start.
+- **Silence ahead** (`S_ClearDMARange`, `client/snd_mix.c`): the DMA buffer
+  is cleared up to `s_mixahead` past the mixed part, a frame's worth each
+  frame, so a frame slower than the margin plays a short gap rather than
+  the sound left in the buffer one length (0.74 s with Paula) earlier.
+- **Paula's Chip RAM written a longword at a time** (`S_TransferSplit8`):
+  four frames per write in each half of the buffer instead of a byte each;
+  over the PiStorm every Chip RAM write is a bus cycle.
+- The paint buffer is cleared only as far as it is mixed, not all 32 KB.
 
 ### Menus
 

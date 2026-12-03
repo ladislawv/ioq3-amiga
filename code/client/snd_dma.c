@@ -1400,6 +1400,8 @@ static void S_Update_(void)
 	float		ma, op;
 	float		thisTime, sane;
 	static int	ot = -1;
+	static int	s_clearedtime;	// the DMA buffer is silent up to here
+	int		clearend;
 
 	if ( !s_soundStarted || s_soundMuted )
 	{
@@ -1429,8 +1431,14 @@ static void S_Update_(void)
 		sane = 11;		// 85hz
 	}
 
+	// 2026-12-03: mix from s_paintedtime (s_soundtime + s_mixPreStep, set by
+	// S_GetSoundtime) to three frame times past it. The original op added
+	// the raw 0.05 and sane * speed * 0.01, about ten frame times, so every
+	// frame mixed and wrote again about ten frames' worth of sound when one
+	// is new; with Paula the writes go to Chip RAM. A frame later than the
+	// margin finds the silence S_ClearDMARange left ahead instead.
 	ma = s_mixahead->value * dma.speed;
-	op = s_mixPreStep->value + sane * dma.speed * 0.01;
+	op = ( s_paintedtime - s_soundtime ) + 3 * sane * dma.speed * 0.001f;
 
 	if ( op < ma )
 	{
@@ -1453,6 +1461,22 @@ static void S_Update_(void)
 	SNDDMA_BeginPainting ();
 
 	S_PaintChannels (endtime);
+
+	// silence ahead of the mixed part, up to s_mixahead past it (at most
+	// three quarters of the buffer ahead of the playing position); each
+	// frame clears only what the last one did not
+	clearend = endtime + (int)( s_mixahead->value * dma.speed );
+
+	if ( clearend > s_soundtime + samps * 3 / 4 )
+		clearend = s_soundtime + samps * 3 / 4;
+
+	if ( s_clearedtime < (int)endtime || s_clearedtime > clearend )
+		s_clearedtime = endtime;
+
+	S_ClearDMARange( s_clearedtime, clearend );
+
+	if ( clearend > s_clearedtime )
+		s_clearedtime = clearend;
 
 	SNDDMA_Submit ();
 

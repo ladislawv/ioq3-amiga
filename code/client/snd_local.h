@@ -205,6 +205,7 @@ void		SND_setup( void );
 void		SND_shutdown( void );
 
 void S_PaintChannels(int endtime);
+void S_ClearDMARange(int start, int end);
 
 void S_memoryLoad(sfx_t *sfx);
 

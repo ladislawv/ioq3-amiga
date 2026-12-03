@@ -175,6 +175,131 @@ void S_TransferStereo16 ( unsigned long *pbuf, int endtime )
 	}
 }
 
+#ifdef AMIGAOS
+/*
+===================
+S_TransferSplit8 (2026-12-03)
+
+Paula's buffer: signed 8-bit, the right channel in the first half, the
+left in the second. The buffer is in Chip RAM, where every write is a bus
+cycle (slow from a PiStorm), so whole longwords are written where the
+frames are aligned: four frames per write instead of one byte each.
+clamp(p >> 8, -32768, 32767) >> 8 equals clamp(p >> 16, -128, 127).
+The 68k is big endian: the lowest address is the longword's top byte.
+===================
+*/
+#define S_CLIP8(v) ( (v) > 127 ? 127 : ( (v) < -128 ? -128 : (v) ) )
+
+static void S_TransferSplit8( char *out, int endtime )
+{
+	const int	*p = (const int *) paintbuffer;
+	int		half = dma.samples >> 1;
+	int		frame = s_paintedtime & ( half - 1 );
+	int		count = endtime - s_paintedtime;
+	int		n, l, r, l1, r1, l2, r2, l3, r3;
+	char		*ro, *lo;
+
+	while ( count > 0 )
+	{
+		n = half - frame;
+
+		if ( n > count )
+			n = count;
+
+		ro = out + frame;
+		lo = out + half + frame;
+		count -= n;
+		frame = ( frame + n ) & ( half - 1 );
+
+		while ( n > 0 && ( (unsigned long) ro & 3 ) )
+		{
+			l = p[0] >> 16; r = p[1] >> 16; p += 2;
+			*ro++ = S_CLIP8(r);
+			*lo++ = S_CLIP8(l);
+			n--;
+		}
+
+		while ( n >= 4 )
+		{
+			l = p[0] >> 16; r = p[1] >> 16;
+			l1 = p[2] >> 16; r1 = p[3] >> 16;
+			l2 = p[4] >> 16; r2 = p[5] >> 16;
+			l3 = p[6] >> 16; r3 = p[7] >> 16;
+			p += 8;
+			l = S_CLIP8(l); l1 = S_CLIP8(l1); l2 = S_CLIP8(l2); l3 = S_CLIP8(l3);
+			r = S_CLIP8(r); r1 = S_CLIP8(r1); r2 = S_CLIP8(r2); r3 = S_CLIP8(r3);
+			*(unsigned int *) ro = ( (unsigned int)(r & 0xff) << 24 ) | ( (r1 & 0xff) << 16 ) | ( (r2 & 0xff) << 8 ) | ( r3 & 0xff );
+			*(unsigned int *) lo = ( (unsigned int)(l & 0xff) << 24 ) | ( (l1 & 0xff) << 16 ) | ( (l2 & 0xff) << 8 ) | ( l3 & 0xff );
+			ro += 4; lo += 4;
+			n -= 4;
+		}
+
+		while ( n > 0 )
+		{
+			l = p[0] >> 16; r = p[1] >> 16; p += 2;
+			*ro++ = S_CLIP8(r);
+			*lo++ = S_CLIP8(l);
+			n--;
+		}
+	}
+}
+#endif
+
+/*
+===================
+S_ClearDMARange (2026-12-03)
+
+Silence in the DMA buffer from sample time start to end (less than the
+buffer's length), so that a frame later than the mixed margin plays a gap
+rather than the sound left there one buffer length ago.
+===================
+*/
+void S_ClearDMARange( int start, int end )
+{
+	byte	*buf = dma.buffer;
+	int	frames, bpf, pos, n, clear;
+
+	if ( !buf || end <= start )
+		return;
+
+	#ifdef AMIGAOS
+	clear = 0; // Amiga 8 bit output is signed
+	#else
+	clear = ( dma.samplebits == 8 ) ? 0x80 : 0;
+	#endif
+
+	if ( dma.splitchannels && dma.channels == 2 )
+	{
+		frames = dma.samples >> 1;
+		bpf = dma.samplebits / 8;
+	}
+
+	else
+	{
+		frames = dma.samples / dma.channels;
+		bpf = dma.channels * dma.samplebits / 8;
+	}
+
+	if ( end - start > frames )
+		start = end - frames;
+
+	while ( start < end )
+	{
+		pos = start & ( frames - 1 );
+		n = frames - pos;
+
+		if ( n > end - start )
+			n = end - start;
+
+		Com_Memset( buf + pos * bpf, clear, n * bpf );
+
+		if ( dma.splitchannels && dma.channels == 2 )
+			Com_Memset( buf + ( frames + pos ) * bpf, clear, n * bpf );
+
+		start += n;
+	}
+}
+
 /*
 ===================
 S_TransferPaintBuffer
@@ -249,29 +374,7 @@ void S_TransferPaintBuffer( int endtime )
 			{
 				// Paula plays each half of the buffer on its own hardware
 				// channel: first half = right, second half = left
-				int half = dma.samples >> 1;
-				int frame_mask = half - 1;
-				int frame = s_paintedtime & frame_mask;
-				int l, r;
-
-				count = endtime - s_paintedtime;
-
-				while ( count-- > 0 )
-				{
-					l = p[0] >> 8;
-					r = p[1] >> 8;
-					p += 2;
-
-					if (l > 0x7fff) l = 0x7fff;
-					else if (l < -32768) l = -32768;
-
-					if (r > 0x7fff) r = 0x7fff;
-					else if (r < -32768) r = -32768;
-
-					out[frame] = r >> 8;
-					out[half + frame] = l >> 8;
-					frame = (frame + 1) & frame_mask;
-				}
+				S_TransferSplit8( out, endtime );
 			}
 
 			else
@@ -639,7 +742,8 @@ void S_PaintChannels( int endtime )
 		}
 
 		// clear the paint buffer and mix any raw samples...
-		Com_Memset(paintbuffer, 0, sizeof (paintbuffer));
+		// (only the part painted in this pass, 2026-12-03)
+		Com_Memset(paintbuffer, 0, (end - s_paintedtime) * sizeof (paintbuffer[0]));
 
 		for ( stream = 0; stream < MAX_RAW_STREAMS; stream++ )
 		{
