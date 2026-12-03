@@ -2,6 +2,8 @@
 # Packs the ogles3.library build (build_ioq3_ogles3_wsl.sh) for users:
 # build_ogles3/Quake3-GLES3-<version>.lha, holding the drawer Quake3-GLES3/:
 #   quake3-gl2, Quake3-GLES3 (a start script), baseq3/*.dll
+#   Quake III Arena, Quake III Arena.info  (the launcher and its icon,
+#                                          code/amiga-gl2/make_icon.py)
 #   libs/ogles3.library, libs/v3dglslc3    (ogles3: library and compiler)
 #   shaders/*.v3dp, *.v3ds                 (the renderer's programs, compiled)
 #   ReadMe-GLES3.txt, COPYING.txt, licences/
@@ -52,6 +54,8 @@ find "$SH" \( -name '*.v3dp' -o -name '*.v3ds' \) -exec cp {} "$P/shaders/" \;
 # Texts with Amiga line ends.
 sed 's/\r$//' "$HERE/code/amiga-gl2/ReadMe-GLES3.txt" > "$P/ReadMe-GLES3.txt"
 sed 's/\r$//' "$HERE/code/amiga-gl2/Quake3-GLES3" > "$P/Quake3-GLES3"
+sed 's/\r$//' "$HERE/code/amiga-gl2/Quake III Arena" > "$P/Quake III Arena"
+cp "$HERE/code/amiga-gl2/Quake III Arena.info" "$P/"
 sed 's/\r$//' "$HERE/COPYING.txt" > "$P/COPYING.txt"
 cp "$REL/LICENSE" "$P/licences/ogles3/LICENSE"
 cp -r "$REL/licences/." "$P/licences/ogles3/"

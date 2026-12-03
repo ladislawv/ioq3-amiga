@@ -1,0 +1,6 @@
+; Quake III Arena with ioquake3's renderergl2 on ogles3.library: started by
+; its icon (default tool C:IconX), full screen, in the screen mode set in the
+; menus (640 x 480 at the first start). IconX runs it in this drawer.
+; From a Shell use the Quake3-GLES3 script instead.
+FailAt 21
+quake3-gl2 +set r_fullscreen 1

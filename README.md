@@ -49,8 +49,11 @@ the compiled shaders; the Quake III Arena data is not included).
   engine's and upstream's renderer interfaces (`ioq3_gl2_ref.c`), a
   compatibility header, the GL headers (types and constants only), the
   generator of the glue over the library's dispatch table (`gen_glue.py`),
-  and the package's ReadMe (`ReadMe-GLES3.txt`) and start script
-  (`Quake3-GLES3`).
+  and the package's ReadMe (`ReadMe-GLES3.txt`), start script
+  (`Quake3-GLES3`), and launcher with its icon (`Quake III Arena`,
+  `Quake III Arena.info`: an original picture, drawn by `make_icon.py`;
+  GlowIcon images for Workbench 3.2 and ARGB images for PeterK's
+  icon.library).
 - `build_ioq3_ogles3_wsl.sh`: builds `build_ogles3/quake3-gl2` and the three
   game modules. Needs bebbo's amiga-gcc 6.5 with clib2 and the ogles3 SDK
   (`OGLES3_SDK`, from ogles3's releases). ogles3 keeps ogles2's API names

@@ -31,6 +31,9 @@ installed in LIBS:, that one is used.
 
 Playing
 -------
+Double-click the Quake III Arena icon. The game starts full screen in the
+screen mode set in the menus (640 x 480 at the first start).
+
 From a Shell, in the Quake III Arena directory:
 
   quake3-gl2 +set r_fullscreen 1 +set r_mode 3
