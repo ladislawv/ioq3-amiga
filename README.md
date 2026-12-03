@@ -122,6 +122,19 @@ to 67.7 fps**, with AHI from about 61 to 64.4 (73.0 with sound off).
   over the PiStorm every Chip RAM write is a bus cycle.
 - The paint buffer is cleared only as far as it is mixed, not all 32 KB.
 
+### Emu68 1.1 beta2 (December 2026)
+
+Build 298 on the same A1200 with the Emu68 1.1 beta2 kernel, timedemo `four`
+at 1920x1080, one run each:
+
+| Sound | Emu68 1.1 beta2 | Earlier Emu68 kernel |
+|---|---|---|
+| Off | **75.6 fps** | 73.0 |
+| Paula | **71.2** | 67.7 |
+| AHI | **69.7** | 64.4 |
+
+The slowest frame also dropped, to 45 to 53 ms from 65 to 80 ms.
+
 ### Menus
 
 Settings that only the console reached, in the menus (`code/q3_ui`, so the
