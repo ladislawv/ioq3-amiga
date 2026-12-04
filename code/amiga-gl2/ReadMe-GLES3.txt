@@ -10,7 +10,7 @@ Paula sound, 64 with AHI). With the Emu68 1.1 beta2 kernel, 1920 x 1080:
 75.6 fps with sound off, 71.2 with Paula sound, 69.7 with AHI.
 
 The engine is Cowcat's AmigaOS 3 port of ioquake3 with the PiStorm changes;
-see github.com/RTyp3r/ioq3-amiga-ogles3.
+see github.com/RTyp3r/quake3-amiga-ogles3.
 
 Needs
 -----
@@ -63,7 +63,7 @@ such maps, so they only cost); the menu can turn them on.
 Licences
 --------
 Quake III Arena's engine and this renderer: GPL v2 or later (COPYING.txt);
-the complete source is at github.com/RTyp3r/ioq3-amiga-ogles3.
+the complete source is at github.com/RTyp3r/quake3-amiga-ogles3.
 ogles3.library: Hyperion MiniGL Open Source License; the shader compiler
 (libs/v3dglslc3) is Mesa, MIT; see licences/ and github.com/ladislawv/ogles3.
 Quake III Arena is a trademark of id Software; this project is not

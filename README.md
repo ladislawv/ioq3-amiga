@@ -35,7 +35,7 @@ modern renderer, `renderergl2`**, on [ogles3.library](https://github.com/ladisla
 47% faster than MiniGL (timedemo `four`, A1200 with a Pi 4: about 90 against
 61.3 fps); 73 fps at 1920x1080 (67.7 with Paula sound, 64.4 with AHI).
 
-**Download:** [`Quake3-GLES3-298.lha`](https://github.com/RTyp3r/ioq3-amiga-ogles3/releases/tag/build-298)
+**Download:** [`Quake3-GLES3-298.lha`](https://github.com/RTyp3r/quake3-amiga-ogles3/releases/tag/build-298)
 from the Releases page (the game, ogles3.library, its shader compiler and
 the compiled shaders; the Quake III Arena data is not included).
 
@@ -153,7 +153,7 @@ MiniGL build has them too):
 
 Settings are written to `q3config.cfg` when the game quits.
 
-**Download: [build 298 on the Releases page](https://github.com/RTyp3r/ioq3-amiga-ogles3/releases/tag/build-298)**
+**Download: [build 298 on the Releases page](https://github.com/RTyp3r/quake3-amiga-ogles3/releases/tag/build-298)**
 (`Quake3-GLES3-298.lha`). The same archive is in [`release/`](release/), with
 `SHA256SUMS`, refreshed only when a new build is released. Build 298
 (December 2026) holds the game and its modules, ogles3.library 1.1 built from
