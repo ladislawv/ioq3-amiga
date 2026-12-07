@@ -27,8 +27,9 @@ baseq3/ and the three .dll files land in baseq3/.
 
 Nothing else needs installing: ogles3.library and its shader compiler
 (v3dglslc3) are in libs/ here, and the renderer's shaders come compiled in
-shaders/ for 640 x 480 and 1920 x 1080. If ogles3.library 1.1 or newer is
-installed in LIBS:, that one is used.
+shaders/ for 640 x 480 and 1920 x 1080. If ogles3.library 1.2 or newer is
+installed in LIBS:, that one is used; an older one there is passed over for
+the one in libs/ (unless another program is using it at that moment).
 
 Playing
 -------
@@ -49,10 +50,9 @@ Settings in the menus:
   screen only; Accept restarts the video). Double and Triple: no tearing, at
   most the screen's refresh rate. Triple is the faster of the two: 57 fps at
   1920 x 1080 on a 60 Hz screen, Double 47, Single 71 but it can tear.
-  Vertical Sync makes no difference with them. They need the ogles3.library
-  in libs/ here (ogles3 release 1.0.3) or a newer one: an older one installed
-  in LIBS: is used first and ignores the setting, so update that one.
-  VideoCore.card 2.0 is recommended.
+  Vertical Sync makes no difference with them. They need ogles3.library 1.2
+  (in libs/ here); if they do nothing, another program is using an older one:
+  quit it and start the game again. VideoCore.card 2.0 is recommended.
 - Setup > Advanced: Show FPS, Show Timer, Lagometer, Show HUD, 3D HUD
   Icons, Draw Gun, Field of View, Shadows, Max FPS and Sound Output (AHI or
   Paula).

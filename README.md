@@ -35,7 +35,7 @@ modern renderer, `renderergl2`**, on [ogles3.library](https://github.com/ladisla
 47% faster than MiniGL (timedemo `four`, A1200 with a Pi 4: about 90 against
 61.3 fps); 73 fps at 1920x1080 (67.7 with Paula sound, 64.4 with AHI).
 
-**Download:** [`Quake3-GLES3-298.lha`](https://github.com/ladislawv/ioq3-amiga/releases/tag/build-298)
+**Download:** [`Quake3-GLES3-299.lha`](https://github.com/ladislawv/ioq3-amiga/releases/tag/build-299)
 from the Releases page (the game, ogles3.library, its shader compiler and
 the compiled shaders; the Quake III Arena data is not included).
 
@@ -146,8 +146,9 @@ MiniGL build has them too):
   Double or Triple; since build 299, with Accept too, full screen only; the
   ogles3 build alone has the row). Double and Triple draw into a hidden
   buffer that is shown at the display's refresh: no tearing, with Vertical
-  Sync on or off, and at most the display's rate. They need ogles3 release
-  1.0.3 (older libraries ignore them) and, for flips that do not keep the
+  Sync on or off, and at most the display's rate. They need ogles3.library
+  1.2 (ogles3 release 1.0.3; older ones ignore them), which the game asks for
+  (`OGLES3OpenVersion`, `gen_glue.py`), and, for flips that do not keep the
   CPU busy, VideoCore.card 2.0. Until it is changed, `r_screenBuffers` is 0:
   the library's own setting (`ENV:OGLES3/Buffers`, else one). Timedemo
   `four` at 1920x1080 on a 60 Hz display, sound off, one run each:
@@ -168,18 +169,21 @@ MiniGL build has them too):
 
 Settings are written to `q3config.cfg` when the game quits.
 
-**Download: [build 298 on the Releases page](https://github.com/ladislawv/ioq3-amiga/releases/tag/build-298)**
-(`Quake3-GLES3-298.lha`). The same archive is in [`release/`](release/), with
-`SHA256SUMS`, refreshed only when a new build is released. Build 298
-(December 2026) holds the game and its modules, ogles3.library 1.1 built from
-ogles3's `es32` branch (commit `6c2206a`: the colour not read back after a
-swap), v3dglslc3 from ogles3 release 1.0.1 (compiler id `2CD22AC8`), and the
+**Download: [build 299 on the Releases page](https://github.com/ladislawv/ioq3-amiga/releases/tag/build-299)**
+(`Quake3-GLES3-299.lha`). The same archive is in [`release/`](release/), with
+`SHA256SUMS`, refreshed only when a new build is released. Build 299
+(December 2026) holds the game and its modules, ogles3.library 1.2 from
+ogles3 release 1.0.3 (781,800 bytes: the screen buffers), v3dglslc3 unchanged
+since ogles3 release 1.0.1 (compiler id `2CD22AC8`), and the
 213 programs compiled by that compiler for 640x480 and 1920x1080 (1,274
-files in `shaders/`): build 297 with the cheaper sound mixing above, and the
-launcher icon. From its own drawer on the A1200, build 297 loaded every
-program from `shaders/` and compiled none. Timedemo `four` at 1920x1080 with
-build 298: 73.0 fps with sound off, 67.7 with Paula sound, 64.4 with AHI
-(build 297: 72.0, 57.9, 61.2). Build 296, the last package on
+files in `shaders/`): build 298 with Screen Buffers in the menu and the
+library for it. From its own drawer on the A1200, with ogles3.library 1.1
+installed in `LIBS:`, build 299 took its own 1.2 and loaded all 213 programs
+from `shaders/`; timedemo `four` with sound off ran at 70.7 fps at 1920x1080,
+with three buffers at 57.2. While another program has 1.1 open, the game runs
+with that one, and Screen Buffers does nothing (69.0 fps with Triple set). Build 298 at 1920x1080: 73.0 fps
+with sound off, 67.7 with Paula sound, 64.4 with AHI (build 297: 72.0, 57.9,
+61.2). Build 296, the last package on
 ogles2.library (October 2026), is in the history (`Quake3-GLES2-296.lha`).
 
 The renderer compiles its GLSL programs (109 in build 296, 213 in the current
