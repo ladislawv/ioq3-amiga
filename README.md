@@ -142,6 +142,21 @@ MiniGL build has them too):
 
 - **Setup > System > Graphics: Vertical Sync** (`r_swapInterval`, applied
   with Accept, which restarts the video; full screen only).
+- **Setup > System > Graphics: Screen Buffers** (`r_screenBuffers`: Single,
+  Double or Triple; since build 299, with Accept too, full screen only; the
+  ogles3 build alone has the row). Double and Triple draw into a hidden
+  buffer that is shown at the display's refresh: no tearing, with Vertical
+  Sync on or off, and at most the display's rate. They need ogles3 release
+  1.0.3 (older libraries ignore them) and, for flips that do not keep the
+  CPU busy, VideoCore.card 2.0. Until it is changed, `r_screenBuffers` is 0:
+  the library's own setting (`ENV:OGLES3/Buffers`, else one). Timedemo
+  `four` at 1920x1080 on a 60 Hz display, sound off, one run each:
+
+  | Screen Buffers | Vertical Sync off | on |
+  |---|---|---|
+  | Single | 71.2 fps (can tear) | 55.3 |
+  | Double | 46.7 | |
+  | Triple | 57.1 | 57.4 |
 - **Setup > Advanced** (a new page): Show FPS (`cg_drawFPS`), Show Timer
   (`cg_drawTimer`), Lagometer (`cg_lagometer`), Show HUD (`cg_draw2D`), 3D
   HUD Icons (`cg_draw3dIcons`), Draw Gun (`cg_drawGun`), Field of View

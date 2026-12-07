@@ -273,6 +273,7 @@ typedef struct {
 	menulist_s  	geometry;
 	menulist_s  	filter;
 	menulist_s  	vsync;
+	menulist_s  	buffers;
 	menutext_s		driverinfo;
 
 	menubitmap_s	apply;
@@ -291,6 +292,7 @@ typedef struct
 	int driver;
 	qboolean extensions;
 	int vsync;		// not in the templates (their 0): no preset changes it
+	int buffers;	// as vsync
 } InitialVideoOptions_s;
 
 static InitialVideoOptions_s	s_ivo;
@@ -478,6 +480,7 @@ static void GraphicsOptions_GetInitialVideo( void )
 	s_ivo.filter      = s_graphicsoptions.filter.curvalue;
 	s_ivo.texturebits = s_graphicsoptions.texturebits.curvalue;
 	s_ivo.vsync       = s_graphicsoptions.vsync.curvalue;
+	s_ivo.buffers     = s_graphicsoptions.buffers.curvalue;
 }
 
 /*
@@ -611,6 +614,10 @@ static void GraphicsOptions_UpdateMenuItems( void )
 	{
 		s_graphicsoptions.apply.generic.flags &= ~(QMF_HIDDEN|QMF_INACTIVE);
 	}
+	if ( s_ivo.buffers != s_graphicsoptions.buffers.curvalue )
+	{
+		s_graphicsoptions.apply.generic.flags &= ~(QMF_HIDDEN|QMF_INACTIVE);
+	}
 
 	GraphicsOptions_CheckConfig();
 }	
@@ -700,6 +707,13 @@ static void GraphicsOptions_ApplyChanges( void *unused, int notification )
 
 	// latched: the screen's context takes it when vid_restart makes it again
 	trap_Cvar_SetValue( "r_swapInterval", s_graphicsoptions.vsync.curvalue );
+
+	// latched too; only when changed, so that 0 (the library's own setting,
+	// shown as Single) stays until the player chooses
+	if ( s_ivo.buffers != s_graphicsoptions.buffers.curvalue )
+	{
+		trap_Cvar_SetValue( "r_screenBuffers", s_graphicsoptions.buffers.curvalue + 1 );
+	}
 
 	trap_Cmd_ExecuteText( EXEC_APPEND, "vid_restart\n" );
 }
@@ -881,6 +895,12 @@ static void GraphicsOptions_SetMenuItems( void )
 
 	s_graphicsoptions.vsync.curvalue = trap_Cvar_VariableValue( "r_swapInterval" ) != 0;
 
+	s_graphicsoptions.buffers.curvalue = trap_Cvar_VariableValue( "r_screenBuffers" ) - 1;
+	if ( s_graphicsoptions.buffers.curvalue < 0 || s_graphicsoptions.buffers.curvalue > 2 )
+	{
+		s_graphicsoptions.buffers.curvalue = 0;
+	}
+
 	if ( trap_Cvar_VariableValue( "r_lodBias" ) > 0 )
 	{
 		if ( trap_Cvar_VariableValue( "r_subdivisions" ) >= 20 )
@@ -951,6 +971,13 @@ void GraphicsOptions_MenuInit( void )
 		"High",
 		NULL
 	};
+	static const char *buffers_names[] =
+	{
+		"Single",
+		"Double",
+		"Triple",
+		NULL
+	};
 	static const char *enabled_names[] =
 	{
 		"Off",
@@ -959,6 +986,7 @@ void GraphicsOptions_MenuInit( void )
 	};
 
 	int y;
+	char buffers[8];
 
 	// zero set all our globals
 	memset( &s_graphicsoptions, 0 ,sizeof(graphicsoptions_t) );
@@ -1141,14 +1169,27 @@ void GraphicsOptions_MenuInit( void )
 	s_graphicsoptions.filter.itemnames      = filter_names;
 	y += BIGCHAR_HEIGHT+2;
 
-	// references/modifies "r_swapInterval" (fullscreen only: the screen's
-	// buffers flip at its refresh)
+	// references/modifies "r_swapInterval" (fullscreen only)
 	s_graphicsoptions.vsync.generic.type    = MTYPE_SPINCONTROL;
 	s_graphicsoptions.vsync.generic.name	= "Vertical Sync:";
 	s_graphicsoptions.vsync.generic.flags	= QMF_PULSEIFFOCUS|QMF_SMALLFONT;
 	s_graphicsoptions.vsync.generic.x	    = 400;
 	s_graphicsoptions.vsync.generic.y	    = y;
 	s_graphicsoptions.vsync.itemnames       = enabled_names;
+
+	// references/modifies "r_screenBuffers" (fullscreen only), which only the
+	// ogles3.library build has: no row without it
+	trap_Cvar_VariableStringBuffer( "r_screenBuffers", buffers, sizeof( buffers ) );
+	if ( buffers[0] )
+	{
+		y += BIGCHAR_HEIGHT+2;
+		s_graphicsoptions.buffers.generic.type  = MTYPE_SPINCONTROL;
+		s_graphicsoptions.buffers.generic.name	= "Screen Buffers:";
+		s_graphicsoptions.buffers.generic.flags	= QMF_PULSEIFFOCUS|QMF_SMALLFONT;
+		s_graphicsoptions.buffers.generic.x	    = 400;
+		s_graphicsoptions.buffers.generic.y	    = y;
+		s_graphicsoptions.buffers.itemnames     = buffers_names;
+	}
 	y += 2*BIGCHAR_HEIGHT;
 
 	s_graphicsoptions.driverinfo.generic.type     = MTYPE_PTEXT;
@@ -1203,6 +1244,10 @@ void GraphicsOptions_MenuInit( void )
 	Menu_AddItem( &s_graphicsoptions.menu, ( void * ) &s_graphicsoptions.texturebits );
 	Menu_AddItem( &s_graphicsoptions.menu, ( void * ) &s_graphicsoptions.filter );
 	Menu_AddItem( &s_graphicsoptions.menu, ( void * ) &s_graphicsoptions.vsync );
+	if ( buffers[0] )
+	{
+		Menu_AddItem( &s_graphicsoptions.menu, ( void * ) &s_graphicsoptions.buffers );
+	}
 	Menu_AddItem( &s_graphicsoptions.menu, ( void * ) &s_graphicsoptions.driverinfo );
 
 	Menu_AddItem( &s_graphicsoptions.menu, ( void * ) &s_graphicsoptions.back );

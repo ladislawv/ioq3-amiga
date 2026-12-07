@@ -331,7 +331,7 @@ static void GLimp_DetectAvailableModes(void)
 
 static qboolean GLimp_SetMode(int mode, qboolean fullscreen)
 {
-	ULONG err = 0, w = 0, h = 0;
+	ULONG err = 0, w = 0, h = 0, buftag = TAG_IGNORE, bufs = 0;
 
 	ri.Printf(PRINT_ALL, "...setting mode %d:", mode);
 	if (!R_GetModeInfo(&glConfig.vidWidth, &glConfig.vidHeight, &glConfig.windowAspect, mode))
@@ -341,6 +341,25 @@ static qboolean GLimp_SetMode(int mode, qboolean fullscreen)
 	}
 	ri.Printf(PRINT_ALL, " %d %d %s\n", glConfig.vidWidth, glConfig.vidHeight, fullscreen ? "fullscreen" : "windowed");
 
+#ifdef OGLES3_CCT_PISTORM_BUFFERS
+	{
+		/* r_screenBuffers (latched; System > Graphics > Screen Buffers), full
+		 * screen: 2 or 3, drawn into a hidden buffer and shown at the refresh,
+		 * so no tearing and at most the display's rate; 1 the picture on
+		 * display; 0, the default, leaves it to the library (the environment
+		 * variable OGLES3/Buffers, else 1). Libraries before ogles3 release
+		 * 1.0.3 ignore the tag. The menu has its row where this variable
+		 * exists. */
+		cvar_t *buffers = ri.Cvar_Get("r_screenBuffers", "0", CVAR_ARCHIVE | CVAR_LATCH);
+		if (fullscreen && buffers->integer >= 1 && buffers->integer <= 3)
+		{
+			buftag = OGLES3_CCT_PISTORM_BUFFERS;
+			bufs = buffers->integer;
+			ri.Printf(PRINT_ALL, "...screen buffers: %lu\n", (unsigned long)bufs);
+		}
+	}
+#endif
+
 	if (fullscreen)
 	{
 		ULONG id = find_mode(glConfig.vidWidth, glConfig.vidHeight);
@@ -349,12 +368,12 @@ static qboolean GLimp_SetMode(int mode, qboolean fullscreen)
 			ri.Printf(PRINT_ALL, "...no BGRA32/RGBA32 screen mode of %dx%d\n", glConfig.vidWidth, glConfig.vidHeight);
 			return qfalse;
 		}
-		/* r_swapInterval 1 (latched, as upstream's): the library flips two screen
-		 * buffers at the display's refresh, no tearing (plan 7.2). */
+		/* r_swapInterval 1 (latched, as upstream's): each frame waits for the
+		 * display's refresh; with 2 or 3 screen buffers the flips do already. */
 		glcontext = aglCreateContextTags2(&err, OGLES2_CCT_MODEID, id, OGLES2_CCT_PISTORM_WIDTH, glConfig.vidWidth,
 		                                  OGLES2_CCT_PISTORM_HEIGHT, glConfig.vidHeight, OGLES2_CCT_DEPTH, 24,
 		                                  OGLES2_CCT_STENCIL, 8, OGLES2_CCT_VSYNC,
-		                                  (ULONG)(r_swapInterval->integer ? TRUE : FALSE), TAG_DONE);
+		                                  (ULONG)(r_swapInterval->integer ? TRUE : FALSE), buftag, bufs, TAG_DONE);
 	}
 	else
 	{

@@ -45,6 +45,14 @@ menu offers every 32-bit RTG mode of 640 x 480 or more; 1920 x 1080 works.
 Settings in the menus:
 - Setup > System > Graphics > Vertical Sync: no tearing, the frame rate
   held to the screen's refresh (full screen only; Accept restarts the video).
+- Setup > System > Graphics > Screen Buffers: Single, Double or Triple (full
+  screen only; Accept restarts the video). Double and Triple: no tearing, at
+  most the screen's refresh rate. Triple is the faster of the two: 57 fps at
+  1920 x 1080 on a 60 Hz screen, Double 47, Single 71 but it can tear.
+  Vertical Sync makes no difference with them. They need the ogles3.library
+  in libs/ here (ogles3 release 1.0.3) or a newer one: an older one installed
+  in LIBS: is used first and ignores the setting, so update that one.
+  VideoCore.card 2.0 is recommended.
 - Setup > Advanced: Show FPS, Show Timer, Lagometer, Show HUD, 3D HUD
   Icons, Draw Gun, Field of View, Shadows, Max FPS and Sound Output (AHI or
   Paula).
